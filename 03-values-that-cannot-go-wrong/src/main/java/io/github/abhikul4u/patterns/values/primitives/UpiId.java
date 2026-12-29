@@ -9,7 +9,13 @@ import java.util.regex.Pattern;
  *
  * <p>Normalized once, at creation: trimmed and lower-cased, so {@code Asha.K@OKBANK} and
  * {@code asha.k@okbank} are the same value, compare equal and hash the same. The format check is
- * deliberately simple; the real test of a UPI ID is the bank's verification call.
+ * deliberately simple; the real test of a UPI ID is the bank's verification call. Lower-casing
+ * assumes IDs are case-insensitive, which matches how UPI apps treat them; confirm with your
+ * payment partner.
+ *
+ * <p>A UPI ID identifies a person, so {@link #toString()} masks it. Records print every component
+ * by default, which means any log line or exception message containing this value would otherwise
+ * leak personal data. Use {@link #value()} only where the full ID is genuinely needed.
  */
 public record UpiId(String value) {
 
@@ -21,6 +27,13 @@ public record UpiId(String value) {
         if (!FORMAT.matcher(value).matches()) {
             throw new IllegalArgumentException("not a UPI ID: " + value);
         }
+    }
+
+    /** Masked for logs and error messages: "a*****@okbank". */
+    @Override
+    public String toString() {
+        int at = value.indexOf('@');
+        return value.charAt(0) + "*".repeat(Math.max(1, at - 1)) + value.substring(at);
     }
 
     /** The handle after the @, which identifies the payment app or bank. */

@@ -88,6 +88,10 @@ public record Money(long minorUnits, Currency currency) implements Comparable<Mo
      * Splits this amount in the given ratios without losing or inventing a single minor unit.
      * The remainder goes one unit at a time to the first parts. ₹100 in three equal parts gives
      * 33.34, 33.33 and 33.33; the parts always add up to the whole.
+     *
+     * <p>Giving leftovers to the first parts is simple and predictable, so put the party that should
+     * absorb rounding first (for example the platform, not the merchant). If fairness by size of
+     * remainder matters, use the largest-remainder method instead; the sum is exact either way.
      */
     public List<Money> allocate(int... ratios) {
         if (ratios.length == 0) {
