@@ -3,7 +3,8 @@
 [![build](https://github.com/abhikul4u/java-architect-patterns/actions/workflows/build.yml/badge.svg)](https://github.com/abhikul4u/java-architect-patterns/actions/workflows/build.yml)
 
 Companion code for **The Java Architect's Design Pattern Book**, a 27-part series on
-[Architect's Notebook](https://architect-abhikul.blogspot.com) by Abhijit Kulkarni.
+[Architect's Notebook](https://architect-abhikul.blogspot.com) (start with
+[post 0](https://architect-abhikul.blogspot.com/2026/12/why-design-patterns-still-matter-in.html)) by Abhijit Kulkarni.
 
 The posts keep code short and to the point. This repository holds the full version:
 commented production-style code, tests that prove each claim, and JMH benchmarks for
@@ -13,7 +14,8 @@ every performance statement.
 
 | Folder | Post | Patterns |
 |---|---|---|
-| `01-sharing-one-thing-safely` | 1. Singleton vs Multiton: The Office Canteen | Singleton, Multiton, Object Pool, Flyweight, dependency injection scopes |
+| `01-sharing-one-thing-safely` | [1. Singleton vs Multiton: The Office Canteen](https://architect-abhikul.blogspot.com/2026/12/singleton-vs-multiton-office-canteen.html) | Singleton, Multiton, Object Pool, Flyweight, dependency injection scopes |
+| `02-creating-the-right-object` | 2. Creating the right object | Factory, Abstract Factory, Builder, Prototype, fluent interfaces |
 | `benchmarks` | all posts | JMH benchmarks, grouped by post |
 
 More folders are added as posts are published.

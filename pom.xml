@@ -27,6 +27,7 @@
 
   <modules>
     <module>01-sharing-one-thing-safely</module>
+    <module>02-creating-the-right-object</module>
     <module>benchmarks</module>
   </modules>
 
