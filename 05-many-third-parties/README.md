@@ -1,6 +1,6 @@
 # Post 5: Talking to many third parties
 
-Code for **Integration Patterns in Java: Canonical Data Model, Message Translator, Normalizer and Webhooks** (the CA's office at tax time). The running example: three courier partners, three formats, one shipment status.
+Code for **[Integration Patterns in Java: Canonical Data Model, Message Translator, Normalizer and Webhooks](https://architect-abhikul.blogspot.com/2026/12/integration-patterns-in-java-canonical.html)** (the CA's office at tax time). The running example: three courier partners, three formats, one shipment status.
 
 | Package | What it shows |
 |---|---|

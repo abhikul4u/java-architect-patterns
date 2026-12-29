@@ -18,7 +18,7 @@ every performance statement.
 | `02-creating-the-right-object` | [2. Creational Design Patterns in Java: Factory, Builder and Prototype](https://architect-abhikul.blogspot.com/2026/12/creational-design-patterns-in-java.html) | Factory, Abstract Factory, Builder, Prototype, fluent interfaces |
 | `03-values-that-cannot-go-wrong` | [3. Value Objects in Java: Immutable Object, Money Pattern and Null Object](https://architect-abhikul.blogspot.com/2026/12/value-objects-in-java-immutable-object.html) | Immutable objects, Value Object, domain primitives, Money, Null Object, Optional |
 | `04-connecting` | [4. Structural Patterns in Java: Adapter, Facade, Bridge and Hexagonal Architecture](https://architect-abhikul.blogspot.com/2026/12/structural-patterns-in-java-adapter.html) | Adapter, Facade, Bridge, Ports and Adapters, modular monolith, architecture tests |
-| `05-many-third-parties` | 5. Integration Patterns in Java: Canonical Data Model, Message Translator, Normalizer and Webhooks | Canonical Data Model, Message Translator, Normalizer, anti-corruption layer, Tolerant Reader, consumer-driven contracts, schema versioning, webhooks |
+| `05-many-third-parties` | [5. Integration Patterns in Java: Canonical Data Model, Message Translator, Normalizer and Webhooks](https://architect-abhikul.blogspot.com/2026/12/integration-patterns-in-java-canonical.html) | Canonical Data Model, Message Translator, Normalizer, anti-corruption layer, Tolerant Reader, consumer-driven contracts, schema versioning, webhooks |
 | `benchmarks` | all posts | JMH benchmarks, grouped by post |
 
 More folders are added as posts are published.
