@@ -16,7 +16,7 @@ every performance statement.
 |---|---|---|
 | `01-sharing-one-thing-safely` | [1. Object Sharing Patterns in Java: Singleton, Multiton, Object Pool and Flyweight](https://architect-abhikul.blogspot.com/2026/12/singleton-vs-multiton-office-canteen.html) | Singleton, Multiton, Object Pool, Flyweight, dependency injection scopes |
 | `02-creating-the-right-object` | [2. Creational Design Patterns in Java: Factory, Builder and Prototype](https://architect-abhikul.blogspot.com/2026/12/creational-design-patterns-in-java.html) | Factory, Abstract Factory, Builder, Prototype, fluent interfaces |
-| `03-values-that-cannot-go-wrong` | 3. Value Objects in Java: Immutable Object, Money Pattern and Null Object | Immutable objects, Value Object, domain primitives, Money, Null Object, Optional |
+| `03-values-that-cannot-go-wrong` | [3. Value Objects in Java: Immutable Object, Money Pattern and Null Object](https://architect-abhikul.blogspot.com/2026/12/value-objects-in-java-immutable-object.html) | Immutable objects, Value Object, domain primitives, Money, Null Object, Optional |
 | `benchmarks` | all posts | JMH benchmarks, grouped by post |
 
 More folders are added as posts are published.
