@@ -22,9 +22,11 @@ class DataSourcesTest {
             assertThat(dataSources.pool(Workload.PAYMENTS)).isNotSameAs(dataSources.pool(Workload.REPORTING));
             assertThat(dataSources.pool(Workload.PAYMENTS).getPoolName()).isEqualTo("db-payments");
             assertThat(dataSources.pool(Workload.REPORTING).getMaximumPoolSize()).isEqualTo(3);
-            try (Connection connection = dataSources.pool(Workload.REPORTING).getConnection()) {
-                assertThat(connection.isReadOnly()).isTrue();
-            }
+            // The pool asks for read-only connections, but setReadOnly is only a hint to the driver.
+            // H2 ignores it; the PostgreSQL driver turns it into a read-only transaction.
+            // To guarantee it, connect the reporting pool with a database role that can only read.
+            assertThat(dataSources.pool(Workload.REPORTING).isReadOnly()).isTrue();
+            assertThat(dataSources.pool(Workload.PAYMENTS).isReadOnly()).isFalse();
         }
     }
 
