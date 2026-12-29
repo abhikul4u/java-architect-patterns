@@ -25,44 +25,68 @@ public final class ShipmentTracker {
 
     public enum Outcome { APPLIED, DUPLICATE, OLDER_THAN_CURRENT, AFTER_FINAL_STATE, NEEDS_REVIEW }
 
-    /** Current view of one shipment. */
+    /** Current view of one shipment, and the event ids already seen for it. */
     public record Shipment(String key, ShipmentStatus status, Instant asOf, Set<String> seenEventIds) {
+
+        public Shipment {
+            seenEventIds = Set.copyOf(seenEventIds);
+        }
+
+        /** The first event we hear about. An unknown first status starts the shipment as booked. */
+        static Shipment first(String key, ShipmentEvent e) {
+            ShipmentStatus start = e.status() == ShipmentStatus.UNKNOWN ? ShipmentStatus.BOOKED : e.status();
+            return new Shipment(key, start, e.occurredAt(), Set.of(e.eventId()));
+        }
+
+        boolean seen(String eventId) {
+            return seenEventIds.contains(eventId);
+        }
+
+        /** Records the event id without changing the status: kept for history and review. */
+        Shipment remember(ShipmentEvent e) {
+            return new Shipment(key, status, asOf, with(e.eventId()));
+        }
+
+        Shipment moveTo(ShipmentEvent e) {
+            return new Shipment(key, e.status(), e.occurredAt(), with(e.eventId()));
+        }
+
+        private Set<String> with(String eventId) {
+            Set<String> s = new HashSet<>(seenEventIds);
+            s.add(eventId);
+            return s;
+        }
     }
 
     private final ConcurrentHashMap<String, Shipment> shipments = new ConcurrentHashMap<>();
 
     public Outcome apply(ShipmentEvent e) {
         String key = e.partner() + ":" + e.trackingId();      // tracking numbers are only unique per courier
-        String eventKey = e.eventId();
         Outcome[] result = new Outcome[1];
         // compute() runs atomically per key, so two webhooks for one shipment can't interleave.
         shipments.compute(key, (k, current) -> {
             if (current == null) {
                 result[0] = e.status() == ShipmentStatus.UNKNOWN ? Outcome.NEEDS_REVIEW : Outcome.APPLIED;
-                ShipmentStatus first = e.status() == ShipmentStatus.UNKNOWN ? ShipmentStatus.BOOKED : e.status();
-                return new Shipment(k, first, e.occurredAt(), Set.of(eventKey));
+                return Shipment.first(k, e);
             }
-            if (current.seenEventIds().contains(eventKey)) {
+            if (current.seen(e.eventId())) {
                 result[0] = Outcome.DUPLICATE;
                 return current;
             }
-            Set<String> seen = new HashSet<>(current.seenEventIds());
-            seen.add(eventKey);
-            Set<String> seenNow = Set.copyOf(seen);
             if (e.status() == ShipmentStatus.UNKNOWN) {
                 result[0] = Outcome.NEEDS_REVIEW;                  // kept for a person, status unchanged
-                return new Shipment(k, current.status(), current.asOf(), seenNow);
+                return current.remember(e);
             }
             if (current.status().isTerminal()) {
                 result[0] = Outcome.AFTER_FINAL_STATE;             // e.g. "in transit" after "delivered"
-                return new Shipment(k, current.status(), current.asOf(), seenNow);
+                return current.remember(e);
             }
             if (e.occurredAt().isBefore(current.asOf())) {
                 result[0] = Outcome.OLDER_THAN_CURRENT;            // arrived late; history only
-                return new Shipment(k, current.status(), current.asOf(), seenNow);
+                return current.remember(e);
             }
             result[0] = Outcome.APPLIED;
-            return new Shipment(k, e.status(), e.occurredAt(), seenNow);
+            return current.moveTo(e);                              // latest by time wins, not latest to arrive
         });
         return result[0];
     }
