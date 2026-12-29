@@ -28,6 +28,8 @@ public final class PaymentRequest {
     private static final long MAX_AMOUNT_PAISE = 10_000_000_00L; // 1 crore rupees, a business limit
 
     private final String merchantId;
+    // Simplification: the amount is in paise, so the currency is effectively INR. Pairing a long
+    // with a separate currency string is a known smell; post 3 replaces both with a Money type.
     private final long amountPaise;
     private final String currency;
     private final PaymentMethod method;
@@ -120,6 +122,7 @@ public final class PaymentRequest {
             if (method == null) {
                 problems.append("method is required; ");
             }
+            // A deliberately light check: real email validation belongs to sending a confirmation, not a regex.
             if (customerEmail != null && !customerEmail.contains("@")) {
                 problems.append("customerEmail is not an email address; ");
             }
