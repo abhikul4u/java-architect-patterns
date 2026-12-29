@@ -23,6 +23,8 @@ import java.util.regex.Pattern;
 public final class PaymentRequest {
 
     private static final Pattern MERCHANT_ID = Pattern.compile("[A-Z]{2}-\\d{8}");
+    // Precompiled once (post 1): String.matches would compile this regex on every build().
+    private static final Pattern CURRENCY = Pattern.compile("[A-Z]{3}");
     private static final long MAX_AMOUNT_PAISE = 10_000_000_00L; // 1 crore rupees, a business limit
 
     private final String merchantId;
