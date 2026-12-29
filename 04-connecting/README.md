@@ -1,6 +1,6 @@
 # Post 4: Connecting
 
-Code for **Structural Patterns in Java: Adapter, Facade, Bridge and Hexagonal Architecture** (the bank branch).
+Code for **[Structural Patterns in Java: Adapter, Facade, Bridge and Hexagonal Architecture](https://architect-abhikul.blogspot.com/2026/12/structural-patterns-in-java-adapter.html)** (the bank branch).
 
 | Package | What it shows |
 |---|---|
