@@ -112,7 +112,7 @@ public final class PaymentRequest {
             } else if (amountPaise <= 0 || amountPaise > MAX_AMOUNT_PAISE) {
                 problems.append("amountPaise must be 1 to ").append(MAX_AMOUNT_PAISE).append("; ");
             }
-            if (currency == null || !currency.matches("[A-Z]{3}")) {
+            if (currency == null || !CURRENCY.matcher(currency).matches()) {
                 problems.append("currency must be a 3-letter ISO code; ");
             }
             if (method == null) {
