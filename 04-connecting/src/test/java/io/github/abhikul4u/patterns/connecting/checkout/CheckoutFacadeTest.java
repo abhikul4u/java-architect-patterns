@@ -43,6 +43,30 @@ class CheckoutFacadeTest {
     }
 
     @Test
+    void callingAgainForAConfirmedOrderChangesNothing() {
+        var first = checkout.placeOrder("ORD-4", "CHAI-250G", 2, 180_00, "98xxxxxx01");
+        var again = checkout.placeOrder("ORD-4", "CHAI-250G", 2, 180_00, "98xxxxxx01");
+        assertThat(again).isEqualTo(first);
+        assertThat(inventory.available("CHAI-250G")).isEqualTo(3);      // reserved once, not twice
+        assertThat(sms.outbox()).hasSize(1);                             // one receipt
+    }
+
+    @Test
+    void aFailedReceiptNeverFailsAPaidOrder() {
+        Channel broken = new Channel() {
+            public String name() { return "broken"; }
+            public int maxLength() { return 160; }
+            public void deliver(String recipient, String text) { throw new IllegalStateException("SMS provider down"); }
+            public java.util.List<String> outbox() { return java.util.List.of(); }
+        };
+        var facade = new CheckoutFacade(inventory,
+                new PaymentService(new BankAGatewayAdapter(bank), new InMemoryPaymentRepository()), broken);
+        var result = facade.placeOrder("ORD-5", "CHAI-250G", 1, 180_00, "98xxxxxx01");
+        assertThat(result.outcome()).isEqualTo(CheckoutFacade.Outcome.CONFIRMED);
+        assertThat(facade.receiptsToRetry()).containsExactly("ORD-5");
+    }
+
+    @Test
     void outOfStockNeverChargesTheCustomer() {
         var result = checkout.placeOrder("ORD-3", "CHAI-250G", 9, 180_00, "98xxxxxx01");
         assertThat(result.outcome()).isEqualTo(CheckoutFacade.Outcome.OUT_OF_STOCK);

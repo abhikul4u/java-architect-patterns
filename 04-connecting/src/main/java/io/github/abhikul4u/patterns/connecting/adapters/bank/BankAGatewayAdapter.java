@@ -44,6 +44,17 @@ public final class BankAGatewayAdapter implements PaymentGateway {
         if (RETRYABLE.contains(code)) {
             return new GatewayResult.Unavailable("bank-a " + code);
         }
-        return new GatewayResult.Declined(response.getOrDefault("RESP_MSG", "declined " + code));
+        return new GatewayResult.Declined(reasonFor(code), "bank-a " + code + " " + response.getOrDefault("RESP_MSG", ""));
+    }
+
+    /** Bank A's ISO 8583-style codes, mapped once, here. */
+    private static DeclineReason reasonFor(String code) {
+        return switch (code) {
+            case "51" -> DeclineReason.INSUFFICIENT_FUNDS;
+            case "61" -> DeclineReason.LIMIT_EXCEEDED;
+            case "05" -> DeclineReason.DO_NOT_HONOR;
+            case "30" -> DeclineReason.INVALID_REQUEST;
+            default -> DeclineReason.OTHER;
+        };
     }
 }

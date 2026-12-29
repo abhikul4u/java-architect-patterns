@@ -8,6 +8,10 @@ import java.util.concurrent.atomic.AtomicLong;
  *
  * <p>It depends only on ports, so it can be tested with in-memory adapters in milliseconds and
  * moved to another framework, queue or cloud without changing a line.
+ *
+ * <p>Paying is idempotent per order: if the order already has an approved or pending payment, the
+ * existing one is returned and the bank is not called again. A double tap, a client retry or a
+ * facade called twice can't charge the customer twice. Post 20 covers idempotency in depth.
  */
 public final class PaymentService {
 
@@ -21,6 +25,11 @@ public final class PaymentService {
     }
 
     public Payment pay(String orderId, long amountPaise) {
+        var previous = repository.latestForOrder(orderId);
+        if (previous.isPresent() && (previous.get().status() == Payment.Status.APPROVED
+                || previous.get().status() == Payment.Status.PENDING)) {
+            return previous.get();
+        }
         Payment pending = new Payment("pay_" + sequence.incrementAndGet(), orderId, amountPaise,
                 Payment.Status.PENDING, null);
         repository.save(pending);

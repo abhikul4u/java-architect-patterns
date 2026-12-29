@@ -57,8 +57,10 @@ public final class Channels {
     }
 
     /**
-     * SMS, with our policy of one segment per message (more segments cost more and can arrive out
-     * of order on some handsets). The limit depends on the encoding the text forces.
+     * SMS, with our policy of one segment per message, because every extra segment is billed.
+     * The limit depends on the encoding the text forces. In India, business SMS must also match a
+     * template registered on the operators' DLT platforms (TRAI's TCCCPR 2018), so each wording a
+     * message can render needs its own registered template.
      */
     public static Channel sms() {
         return new Recording() {

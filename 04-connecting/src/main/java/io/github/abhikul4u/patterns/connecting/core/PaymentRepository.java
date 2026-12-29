@@ -6,4 +6,7 @@ import java.util.Optional;
 public interface PaymentRepository {
     void save(Payment payment);
     Optional<Payment> find(String paymentId);
+
+    /** The most recent payment for an order, if any. Used to make paying an order idempotent. */
+    Optional<Payment> latestForOrder(String orderId);
 }

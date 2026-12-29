@@ -27,6 +27,15 @@ class BankAdaptersTest {
     }
 
     @Test
+    void declineReasonsAreOursNotTheBanks() {
+        var a = (GatewayResult.Declined) new BankAGatewayAdapter(new BankAClient()).charge("pay_1", 60_000_00);
+        var b = (GatewayResult.Declined) new BankBGatewayAdapter(new BankBApi()).charge("pay_1", 60_000_00);
+        assertThat(a.reason()).isEqualTo(PaymentGateway.DeclineReason.INSUFFICIENT_FUNDS);
+        assertThat(b.reason()).isEqualTo(PaymentGateway.DeclineReason.LIMIT_EXCEEDED);
+        assertThat(a.bankDetail()).startsWith("bank-a 51");           // kept for diagnostics only
+    }
+
+    @Test
     void outagesBecomeRetryableOutcomesNotVendorExceptions() {
         BankAClient a = new BankAClient();
         BankBApi b = new BankBApi();

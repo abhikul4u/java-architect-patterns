@@ -21,4 +21,12 @@ public final class InMemoryPaymentRepository implements PaymentRepository {
     public Optional<Payment> find(String paymentId) {
         return Optional.ofNullable(byId.get(paymentId));
     }
+
+    @Override
+    public Optional<Payment> latestForOrder(String orderId) {
+        // Payment ids are sequential in this demo, so the highest number is the latest attempt.
+        return byId.values().stream()
+                .filter(p -> p.orderId().equals(orderId))
+                .max(java.util.Comparator.comparingLong(p -> Long.parseLong(p.paymentId().substring(4))));
+    }
 }

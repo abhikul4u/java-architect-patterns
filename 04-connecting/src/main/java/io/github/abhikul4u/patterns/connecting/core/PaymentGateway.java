@@ -16,7 +16,14 @@ public interface PaymentGateway {
     /** Every bank's answer, translated into three outcomes the domain understands. */
     sealed interface GatewayResult {
         record Approved(String bankReference) implements GatewayResult { }
-        record Declined(String reason) implements GatewayResult { }
+        /** Our own reason, the same for every bank; the bank's text is kept only for diagnostics. */
+        record Declined(DeclineReason reason, String bankDetail) implements GatewayResult { }
         record Unavailable(String reason) implements GatewayResult { }
     }
+
+    /**
+     * Decline reasons in the domain's words. Customer messages, analytics and routing decisions use
+     * these, so "insufficient funds" means the same thing whichever bank said it.
+     */
+    enum DeclineReason { INSUFFICIENT_FUNDS, LIMIT_EXCEEDED, DO_NOT_HONOR, INVALID_REQUEST, OTHER }
 }
