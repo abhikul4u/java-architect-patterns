@@ -15,7 +15,7 @@ every performance statement.
 | Folder | Post | Patterns |
 |---|---|---|
 | `01-sharing-one-thing-safely` | [1. Object Sharing Patterns in Java: Singleton, Multiton, Object Pool and Flyweight](https://architect-abhikul.blogspot.com/2026/12/singleton-vs-multiton-office-canteen.html) | Singleton, Multiton, Object Pool, Flyweight, dependency injection scopes |
-| `02-creating-the-right-object` | 2. Creational Design Patterns in Java: Factory, Builder and Prototype | Factory, Abstract Factory, Builder, Prototype, fluent interfaces |
+| `02-creating-the-right-object` | [2. Creational Design Patterns in Java: Factory, Builder and Prototype](https://architect-abhikul.blogspot.com/2026/12/creational-design-patterns-in-java.html) | Factory, Abstract Factory, Builder, Prototype, fluent interfaces |
 | `benchmarks` | all posts | JMH benchmarks, grouped by post |
 
 More folders are added as posts are published.
