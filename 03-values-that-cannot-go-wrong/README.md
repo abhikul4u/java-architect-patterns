@@ -1,6 +1,6 @@
 # Post 3: Values that can't go wrong
 
-Code for **Value Objects in Java: Immutability, Money and Null Object** (the rupee note).
+Code for **Value Objects in Java: Immutable Object, Money Pattern and Null Object** (the rupee note).
 
 | Package | What it shows |
 |---|---|
