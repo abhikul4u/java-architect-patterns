@@ -1,6 +1,6 @@
 # Post 2: Creating the right object
 
-Code for post 2 of The Java Architect's Design Pattern Book.
+Code for **Creational Design Patterns in Java: Factory, Builder and Prototype** (the neighborhood tailor).
 
 | Package | What it shows |
 |---|---|
