@@ -3,7 +3,9 @@ package io.github.abhikul4u.patterns.sharing.pool;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 
+import java.time.Duration;
 import java.util.EnumMap;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -49,12 +51,16 @@ public final class DataSources implements AutoCloseable {
             config.setJdbcUrl(jdbcUrl);
             config.setUsername(user);
             config.setPassword(password);
-            config.setPoolName("db-" + workload.name().toLowerCase()); // shows up in metrics and thread dumps
+            // Locale.ROOT: with a Turkish default locale, "I".toLowerCase() is a dotless i.
+            config.setPoolName("db-" + workload.name().toLowerCase(Locale.ROOT)); // shows up in metrics and thread dumps
             config.setMaximumPoolSize(workload.maxPoolSize);
-            config.setMinimumIdle(1);
+            // minimumIdle is left unset on purpose: it then equals maximumPoolSize, a fixed-size pool,
+            // which HikariCP recommends. A pool that shrinks when idle must open connections (TCP, TLS,
+            // authentication) at the worst moment: the first minute of a sale.
             config.setConnectionTimeout(workload.connectionTimeoutMillis); // fail fast instead of hanging requests
             config.setReadOnly(workload.readOnly);
             config.setLeakDetectionThreshold(30_000); // logs a stack trace if a connection is held over 30 seconds
+            config.setMaxLifetime(Duration.ofMinutes(30).toMillis()); // the default; keep it below any proxy or firewall limit
             pools.put(workload, new HikariDataSource(config));
         }
     }

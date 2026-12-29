@@ -23,8 +23,15 @@ public enum PaymentIdGenerator {
 
     INSTANCE;
 
-    /** Node id from the environment, so two pods never generate the same prefix. 0 when unset. */
-    private final int nodeId = Integer.getInteger("payments.node-id", 0) & 0x3FF;
+    /**
+     * Node id from the environment, so two instances never generate the same id.
+     *
+     * <p>A singleton is one per JVM, not one per system: with 20 instances there are 20 generators.
+     * So the node id is required and validated. Silently defaulting to 0, or masking a large value
+     * into range, would make two instances hand out identical ids and nobody would notice until
+     * two payments collided.
+     */
+    private final int nodeId = requireNodeId(System.getProperty("payments.node-id"));
 
     /** Shared state is the whole reason this is a singleton, so it must be thread-safe. */
     private final AtomicLong sequence = new AtomicLong();
@@ -35,6 +42,17 @@ public enum PaymentIdGenerator {
      * Returns an id of the form {@code <epochMillis>-<nodeId>-<sequence>}.
      * Readable in logs and support tickets; uniqueness comes from node id plus sequence.
      */
+    static int requireNodeId(String value) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalStateException("Set -Dpayments.node-id (0 to 1023), unique per instance");
+        }
+        int id = Integer.parseInt(value.trim());
+        if (id < 0 || id > 1023) {
+            throw new IllegalStateException("payments.node-id must be 0 to 1023, was " + id);
+        }
+        return id;
+    }
+
     public String nextId() {
         return clock.millis() + "-" + nodeId + "-" + sequence.incrementAndGet();
     }

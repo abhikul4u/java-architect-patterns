@@ -80,6 +80,12 @@
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-surefire-plugin</artifactId>
           <version>3.5.3</version>
+          <configuration>
+            <systemPropertyVariables>
+              <!-- Each instance needs its own node id; tests use a fixed one. -->
+              <payments.node-id>7</payments.node-id>
+            </systemPropertyVariables>
+          </configuration>
         </plugin>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>

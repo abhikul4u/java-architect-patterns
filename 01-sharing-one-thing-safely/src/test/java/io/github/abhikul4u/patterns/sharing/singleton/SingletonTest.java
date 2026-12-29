@@ -34,6 +34,14 @@ class SingletonTest {
     }
 
     @Test
+    void nodeIdIsRequiredAndValidatedSoInstancesCannotCollide() {
+        assertThat(PaymentIdGenerator.INSTANCE.nextId()).contains("-7-");
+        assertThatThrownBy(() -> PaymentIdGenerator.requireNodeId(null)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> PaymentIdGenerator.requireNodeId("1024")).isInstanceOf(IllegalStateException.class);
+        assertThat(PaymentIdGenerator.requireNodeId(" 42 ")).isEqualTo(42);
+    }
+
+    @Test
     void enumConstructorCannotBeCalledByReflection() {
         // The JVM refuses to create enum instances reflectively, so there can never be a second one.
         assertThatThrownBy(() -> {
