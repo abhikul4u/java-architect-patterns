@@ -52,7 +52,8 @@ public final class CourierCTranslator implements MessageTranslator {
             throw new TranslationException(PARTNER + ": time is not ISO-8601 with an offset", e);
         }
         return new ShipmentEvent(required(m, "event_id", PARTNER), PARTNER,
-                required(m, "tracking_number", PARTNER), status, at, m.getOrDefault("location", ""), partnerStatus);
+                Corrections.trackingId(required(m, "tracking_number", PARTNER)), status, at,
+                Corrections.location(m.get("location")), partnerStatus);
     }
 
     static ShipmentStatus fromV1(String state) {

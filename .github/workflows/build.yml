@@ -57,6 +57,8 @@ jobs:
           cache: maven
       - name: Package benchmarks
         run: mvn -B -ntp -DskipTests -pl benchmarks -am package
+      - name: Show CPU count (benchmarks are relative to this)
+        run: echo "cores: $(nproc)"
       - name: Run benchmarks (short settings; shared CI machines are noisy)
         run: java -jar benchmarks/target/benchmarks.jar -f 1 -wi 2 -i 3 -w 1s -r 1s -rf json -rff jmh-results.json
       - uses: actions/upload-artifact@v4

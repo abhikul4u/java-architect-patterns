@@ -23,17 +23,17 @@ public final class CourierATranslator implements MessageTranslator {
         String code = required(m, "status_code", PARTNER);
         Instant at;
         try {
-            at = Instant.ofEpochMilli(Long.parseLong(required(m, "ts", PARTNER)));
+            at = Instant.ofEpochMilli(Corrections.epochMillis(Long.parseLong(required(m, "ts", PARTNER))));
         } catch (NumberFormatException e) {
             throw new TranslationException(PARTNER + ": ts is not epoch milliseconds", e);
         }
         return new ShipmentEvent(
                 required(m, "id", PARTNER),
                 PARTNER,
-                required(m, "awb", PARTNER),
+                Corrections.trackingId(required(m, "awb", PARTNER)),
                 statusFor(code),
                 at,
-                m.getOrDefault("hub", ""),          // optional: a missing hub is not an error
+                Corrections.location(m.get("hub")),   // optional: a missing hub is not an error
                 code);
     }
 

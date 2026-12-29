@@ -26,7 +26,7 @@ class ArchitectureTest {
     @Test
     void theCanonicalModelDependsOnNothingElseHere() {
         classes().that().resideInAPackage("..integrating.canonical..")
-                .should().onlyDependOnClassesThat().resideInAnyPackage("..integrating.canonical..", "java..")
+                .should().onlyDependOnClassesThat().resideInAnyPackage("..integrating.canonical..", "java..", "jakarta.validation..")
                 .check(classes);
     }
 

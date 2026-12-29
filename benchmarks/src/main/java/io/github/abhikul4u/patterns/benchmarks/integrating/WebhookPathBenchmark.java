@@ -5,6 +5,7 @@ import io.github.abhikul4u.patterns.integrating.translate.CourierATranslator;
 import io.github.abhikul4u.patterns.integrating.translate.CourierBTranslator;
 import io.github.abhikul4u.patterns.integrating.translate.CourierCTranslator;
 import io.github.abhikul4u.patterns.integrating.translate.Normalizer;
+import io.github.abhikul4u.patterns.integrating.validate.EventValidator;
 import io.github.abhikul4u.patterns.integrating.webhook.WebhookVerifier;
 import org.openjdk.jmh.annotations.Benchmark;
 import org.openjdk.jmh.annotations.BenchmarkMode;
@@ -59,6 +60,8 @@ public class WebhookPathBenchmark {
     private WebhookVerifier verifier;
     private String header;
     private Normalizer normalizer;
+    private EventValidator validator;
+    private ShipmentEvent event;
 
     @Setup
     public void setUp() throws GeneralSecurityException {
@@ -68,6 +71,8 @@ public class WebhookPathBenchmark {
         verifier = new WebhookVerifier(List.of(SECRET), Duration.ofMinutes(5), Clock.fixed(now, ZoneOffset.UTC));
         header = WebhookVerifier.sign(SECRET, now.getEpochSecond(), body);
         normalizer = new Normalizer(List.of(new CourierATranslator(), new CourierBTranslator(), new CourierCTranslator()));
+        validator = new EventValidator(Clock.fixed(now, ZoneOffset.UTC));
+        event = normalizer.normalize("courier-b", parsed);
     }
 
     @Benchmark
@@ -95,6 +100,11 @@ public class WebhookPathBenchmark {
     @Benchmark
     public Map<String, Object> parseJson() {
         return JSON.readValue(body, MAP);
+    }
+
+    @Benchmark
+    public List<String> validateCanonical() {
+        return validator.problems(event);       // Bean Validation with two custom constraints
     }
 
     @Benchmark

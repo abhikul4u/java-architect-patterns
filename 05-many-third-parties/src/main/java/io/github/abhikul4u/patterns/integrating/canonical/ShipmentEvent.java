@@ -1,5 +1,8 @@
 package io.github.abhikul4u.patterns.integrating.canonical;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
 import java.time.Instant;
 import java.util.Objects;
 
@@ -17,15 +20,20 @@ import java.util.Objects;
  * @param occurredAt    when it happened, always as an {@link Instant} (UTC), never local time
  * @param location      free text such as a hub or city; may be empty, never null
  * @param partnerStatus the partner's own status text, kept for support and audit
+ *
+ * <p>Two kinds of rule, on purpose. The constructor enforces invariants that must hold for any
+ * {@code ShipmentEvent} anywhere (no nulls, no blank tracking id). The annotations are the gate for
+ * data arriving from partners: plausibility and format rules, checked by a Bean Validation
+ * {@code Validator} after translation, with failures parked instead of thrown.
  */
 public record ShipmentEvent(
-        String eventId,
+        @NotBlank @Size(max = 64) String eventId,
         String partner,
-        String trackingId,
+        @TrackingId String trackingId,
         ShipmentStatus status,
-        Instant occurredAt,
-        String location,
-        String partnerStatus) {
+        @PlausibleEventTime Instant occurredAt,
+        @Size(max = 120) String location,
+        @Size(max = 120) String partnerStatus) {
 
     public ShipmentEvent {
         Objects.requireNonNull(eventId, "eventId");

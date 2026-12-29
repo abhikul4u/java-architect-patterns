@@ -47,10 +47,10 @@ public final class CourierBTranslator implements MessageTranslator {
         return new ShipmentEvent(
                 required(m, "scan_id", PARTNER),
                 PARTNER,
-                required(m, "waybill", PARTNER),
+                Corrections.trackingId(required(m, "waybill", PARTNER)),
                 statusFor(scanType),
                 at,
-                m.getOrDefault("city", ""),
+                Corrections.location(m.get("city")),
                 scanType);
     }
 
