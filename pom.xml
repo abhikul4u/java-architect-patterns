@@ -29,6 +29,7 @@
     <module>01-sharing-one-thing-safely</module>
     <module>02-creating-the-right-object</module>
     <module>03-values-that-cannot-go-wrong</module>
+    <module>04-connecting</module>
     <module>benchmarks</module>
   </modules>
 
