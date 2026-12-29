@@ -7,7 +7,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class BridgeTest {
 
-    private static final String ITEMS = "2 x Masala Chai 250g\n1 x Ginger Biscuits\n3 x Elaichi Rusk 200g\nDelivery: free";
+    private static final String ITEMS = "2 x Masala Chai 250g\n1 x Ginger Biscuits 300g\n3 x Elaichi Rusk 200g\n1 x Assam Gold Leaf Tea 500g\nDelivery: free (order above Rs. 499)";
 
     @Test
     void theSameMessageAdaptsToEachChannelsLimits() {
