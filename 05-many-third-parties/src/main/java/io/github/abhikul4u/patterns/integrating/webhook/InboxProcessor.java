@@ -42,12 +42,21 @@ public final class InboxProcessor {
         WebhookReceiver.InboxItem item;
         while ((item = receiver.inbox().poll()) != null) {
             try {
-                ShipmentEvent event = normalizer.normalize(item.partner(), flatten(JSON.readValue(item.rawBody(), MAP)));
+                Map<String, Object> json = JSON.readValue(item.rawBody(), MAP);
+                if (json == null) {                           // the body was the JSON literal null
+                    throw new TranslationException("body is not a JSON object");
+                }
+                ShipmentEvent event = normalizer.normalize(item.partner(), flatten(json));
                 if (tracker.apply(event) == ShipmentTracker.Outcome.APPLIED) {
                     applied++;
                 }
             } catch (TranslationException | JacksonException e) {
                 parkingLot.add(new Parked(item, e.getMessage()));
+            } catch (RuntimeException e) {
+                // A bug of ours, not a bad message. The item is already off the queue, so park it
+                // rather than lose it; replay it once the bug is fixed. (With an inbox table, the
+                // row is marked done only after success, so a crash can't lose it at all.)
+                parkingLot.add(new Parked(item, "unexpected: " + e));
             }
         }
         return applied;

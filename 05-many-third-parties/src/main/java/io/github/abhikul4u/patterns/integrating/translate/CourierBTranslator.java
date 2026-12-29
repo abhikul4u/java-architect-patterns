@@ -8,6 +8,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.Locale;
 import java.util.Map;
 
@@ -25,7 +26,9 @@ public final class CourierBTranslator implements MessageTranslator {
     private static final String PARTNER = "courier-b";
     private static final ZoneId PARTNER_ZONE = ZoneId.of("Asia/Kolkata");
     // Built once and shared: DateTimeFormatter is immutable and thread-safe (post 1's lesson).
-    private static final DateTimeFormatter SCAN_TIME = DateTimeFormatter.ofPattern("dd-MM-uuuu HH:mm:ss", Locale.ROOT);
+    // STRICT: by default (SMART) "30-02-2026" quietly becomes 28 February. We would rather reject it.
+    private static final DateTimeFormatter SCAN_TIME = DateTimeFormatter.ofPattern("dd-MM-uuuu HH:mm:ss", Locale.ROOT)
+            .withResolverStyle(ResolverStyle.STRICT);
 
     @Override
     public String partner() {

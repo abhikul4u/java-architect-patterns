@@ -32,8 +32,13 @@ public final class WebhookVerifier {
     public enum Result { VALID, MALFORMED, TOO_OLD, BAD_SIGNATURE }
 
     private static final HexFormat HEX = HexFormat.of();
+    /** Year 9999. Any later timestamp is nonsense, and larger values overflow {@link Instant}. */
+    private static final long MAX_EPOCH_SECOND = 253_402_300_799L;
+    /** A real header has a timestamp and one or two signatures. Refuse to do unbounded work. */
+    private static final int MAX_SIGNATURES = 4;
 
-    private final List<ThreadLocal<Mac>> macs = new ArrayList<>();
+    /** One initialized Mac per secret, never used directly: each check works on a clone. */
+    private final List<Mac> prototypes = new ArrayList<>();
     private final Duration tolerance;
     private final Clock clock;
 
@@ -45,9 +50,10 @@ public final class WebhookVerifier {
             throw new IllegalArgumentException("at least one secret");
         }
         for (String secret : secrets) {
-            byte[] key = secret.getBytes(StandardCharsets.UTF_8);
-            // Mac is not thread-safe and Mac.getInstance is not free: one per thread per secret.
-            macs.add(ThreadLocal.withInitial(() -> newMac(key)));
+            // Mac is not thread-safe, and getInstance plus init is the slow part. Cloning an
+            // initialized Mac skips both. We avoid a ThreadLocal on purpose: with virtual threads
+            // (Java 21) every request runs on a new thread, so a per-thread cache never gets reused.
+            prototypes.add(newMac(secret.getBytes(StandardCharsets.UTF_8)));
         }
         this.tolerance = tolerance;
         this.clock = clock;
@@ -67,7 +73,12 @@ public final class WebhookVerifier {
             try {
                 switch (kv[0]) {
                     case "t" -> timestamp = Long.parseLong(kv[1]);
-                    case "v1" -> candidates.add(HEX.parseHex(kv[1]));  // a partner may send one per secret
+                    case "v1" -> {                                        // a partner may send one per secret
+                        if (candidates.size() == MAX_SIGNATURES) {
+                            return Result.MALFORMED;
+                        }
+                        candidates.add(HEX.parseHex(kv[1]));
+                    }
                     default -> { /* unknown scheme versions are ignored, not fatal */ }
                 }
             } catch (IllegalArgumentException e) {   // covers NumberFormatException and bad hex
@@ -77,13 +88,16 @@ public final class WebhookVerifier {
         if (timestamp < 0 || candidates.isEmpty()) {
             return Result.MALFORMED;
         }
+        if (timestamp > MAX_EPOCH_SECOND) {
+            return Result.MALFORMED;          // Instant.ofEpochSecond would throw: a crafted header must not cause a 500
+        }
         Duration age = Duration.between(Instant.ofEpochSecond(timestamp), clock.instant()).abs();
         if (age.compareTo(tolerance) > 0) {
             return Result.TOO_OLD;
         }
         byte[] signed = signedPayload(timestamp, rawBody);
-        for (ThreadLocal<Mac> mac : macs) {
-            byte[] expected = mac.get().doFinal(signed);     // doFinal also resets the Mac for reuse
+        for (Mac prototype : prototypes) {
+            byte[] expected = copyOf(prototype).doFinal(signed);
             for (byte[] candidate : candidates) {
                 if (MessageDigest.isEqual(expected, candidate)) {
                     return Result.VALID;
@@ -105,6 +119,14 @@ public final class WebhookVerifier {
         System.arraycopy(prefix, 0, out, 0, prefix.length);
         System.arraycopy(rawBody, 0, out, prefix.length, rawBody.length);
         return out;
+    }
+
+    private static Mac copyOf(Mac prototype) {
+        try {
+            return (Mac) prototype.clone();       // the JDK's HmacSHA256 supports clone
+        } catch (CloneNotSupportedException e) {
+            throw new IllegalStateException("this JCE provider can't clone a Mac; create one per call instead", e);
+        }
     }
 
     private static Mac newMac(byte[] key) {

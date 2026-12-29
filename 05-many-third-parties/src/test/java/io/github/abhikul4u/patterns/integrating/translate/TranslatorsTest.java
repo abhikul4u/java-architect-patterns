@@ -93,4 +93,11 @@ class TranslatorsTest {
         assertThatThrownBy(() -> new Normalizer(List.of(new CourierATranslator(), new CourierATranslator())))
                 .isInstanceOf(IllegalStateException.class);
     }
+
+    @Test
+    void anImpossibleDateIsRejectedNotQuietlyMovedTo28February() {
+        assertThatThrownBy(() -> new CourierBTranslator().translate(
+                CourierBPayloads.sample("B-3", "WB3", "OFD", "30-02-2026 09:05:00", "Nagpur")))
+                .isInstanceOf(TranslationException.class).hasMessageContaining("scan_time");
+    }
 }

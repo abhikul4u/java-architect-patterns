@@ -32,8 +32,8 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Claim in post 5: on the webhook path, where does the time go? Checking the HMAC with a Mac we
- * reuse, parsing the JSON and translating are each small; creating a new Mac on every request is
+ * Claim in post 5: on the webhook path, where does the time go? Checking the HMAC with a cloned or
+ * reused Mac, parsing the JSON and translating are each small; creating a new Mac on every request is
  * the avoidable cost. None of it comes close to a database write, which is why the receiver only
  * verifies and stores, and the real work happens later.
  */
@@ -80,6 +80,11 @@ public class WebhookPathBenchmark {
     @Benchmark
     public byte[] hmacReusedMac() {
         return reused.doFinal(body);
+    }
+
+    @Benchmark
+    public byte[] hmacClonedMac() throws CloneNotSupportedException {
+        return ((Mac) reused.clone()).doFinal(body);     // what WebhookVerifier does: safe on any thread
     }
 
     @Benchmark

@@ -76,6 +76,31 @@ class WebhookTest {
         assertThat(verifier.verify("t=abc,v1=00", bytes(BODY))).isEqualTo(Result.MALFORMED);
         assertThat(verifier.verify("t=1,v1=not-hex", bytes(BODY))).isEqualTo(Result.MALFORMED);
         assertThat(verifier.verify("v1=00ff", bytes(BODY))).isEqualTo(Result.MALFORMED);
+        // A timestamp beyond what Instant can hold used to throw DateTimeException: a 500 any caller could trigger.
+        assertThat(verifier.verify("t=9223372036854775807,v1=00ff", bytes(BODY))).isEqualTo(Result.MALFORMED);
+        assertThat(verifier.verify("t=1,v1=00,v1=00,v1=00,v1=00,v1=00", bytes(BODY))).isEqualTo(Result.MALFORMED);
+    }
+
+    @Test
+    void oneVerifierIsSafeToShareAcrossManyVirtualThreads() throws Exception {
+        String header = WebhookVerifier.sign(SECRET, now(), bytes(BODY));
+        try (var executor = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {
+            var results = new java.util.ArrayList<java.util.concurrent.Future<Result>>();
+            for (int i = 0; i < 2_000; i++) {
+                results.add(executor.submit(() -> verifier.verify(header, bytes(BODY))));
+            }
+            for (var r : results) {
+                assertThat(r.get()).isEqualTo(Result.VALID);
+            }
+        }
+    }
+
+    @Test
+    void anOversizedBodyIsRefusedBeforeAnyHmacWork() {
+        WebhookReceiver receiver = new WebhookReceiver(Map.of("courier-b", verifier));
+        byte[] huge = new byte[WebhookReceiver.MAX_BODY_BYTES + 1];
+        assertThat(receiver.receive("courier-b", "t=1,v1=00", huge).status()).isEqualTo(413);
+        assertThat(receiver.inbox()).isEmpty();
     }
 
     @Test
@@ -111,9 +136,11 @@ class WebhookTest {
         receiver.receive("courier-b", WebhookVerifier.sign(SECRET, now(), bytes(noWaybill)), bytes(noWaybill));
         String notJson = "<html>oops</html>";
         receiver.receive("courier-b", WebhookVerifier.sign(SECRET, now(), bytes(notJson)), bytes(notJson));
+        String jsonNull = "null";                       // valid JSON, but not an object: used to crash the processor
+        receiver.receive("courier-b", WebhookVerifier.sign(SECRET, now(), bytes(jsonNull)), bytes(jsonNull));
 
         assertThat(processor.drain(receiver)).isZero();
-        assertThat(processor.parkingLot()).hasSize(2);
+        assertThat(processor.parkingLot()).hasSize(3);
         assertThat(processor.parkingLot().get(0).reason()).contains("waybill");
     }
 }

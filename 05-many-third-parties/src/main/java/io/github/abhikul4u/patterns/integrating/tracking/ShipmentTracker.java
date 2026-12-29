@@ -32,10 +32,15 @@ public final class ShipmentTracker {
             seenEventIds = Set.copyOf(seenEventIds);
         }
 
-        /** The first event we hear about. An unknown first status starts the shipment as booked. */
+        /**
+         * The first event we hear about. If its status is unknown we don't invent one: the shipment
+         * is UNKNOWN with no time yet, so the next real event, even an earlier one, still applies.
+         */
         static Shipment first(String key, ShipmentEvent e) {
-            ShipmentStatus start = e.status() == ShipmentStatus.UNKNOWN ? ShipmentStatus.BOOKED : e.status();
-            return new Shipment(key, start, e.occurredAt(), Set.of(e.eventId()));
+            if (e.status() == ShipmentStatus.UNKNOWN) {
+                return new Shipment(key, ShipmentStatus.UNKNOWN, Instant.MIN, Set.of(e.eventId()));
+            }
+            return new Shipment(key, e.status(), e.occurredAt(), Set.of(e.eventId()));
         }
 
         boolean seen(String eventId) {
@@ -77,12 +82,12 @@ public final class ShipmentTracker {
                 result[0] = Outcome.NEEDS_REVIEW;                  // kept for a person, status unchanged
                 return current.remember(e);
             }
-            if (current.status().isTerminal()) {
-                result[0] = Outcome.AFTER_FINAL_STATE;             // e.g. "in transit" after "delivered"
+            if (e.occurredAt().isBefore(current.asOf())) {
+                result[0] = Outcome.OLDER_THAN_CURRENT;            // arrived late; history only, no alert
                 return current.remember(e);
             }
-            if (e.occurredAt().isBefore(current.asOf())) {
-                result[0] = Outcome.OLDER_THAN_CURRENT;            // arrived late; history only
+            if (current.status().isTerminal()) {
+                result[0] = Outcome.AFTER_FINAL_STATE;             // newer than "delivered": a person checks
                 return current.remember(e);
             }
             result[0] = Outcome.APPLIED;

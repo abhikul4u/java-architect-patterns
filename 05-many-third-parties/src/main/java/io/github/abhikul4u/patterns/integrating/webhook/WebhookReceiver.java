@@ -24,6 +24,9 @@ public final class WebhookReceiver {
     public record Response(int status, String reason) {
     }
 
+    /** Courier updates are a few hundred bytes. Anything far bigger is a mistake or an attack. */
+    public static final int MAX_BODY_BYTES = 256 * 1024;
+
     private final Map<String, WebhookVerifier> verifierByPartner;
     private final BlockingQueue<InboxItem> inbox = new LinkedBlockingQueue<>();
 
@@ -39,6 +42,11 @@ public final class WebhookReceiver {
         WebhookVerifier verifier = verifierByPartner.get(partner);
         if (verifier == null) {
             return new Response(404, "unknown partner");
+        }
+        if (rawBody.length > MAX_BODY_BYTES) {
+            // Check size before computing an HMAC over it. Set the same limit at the gateway,
+            // so an oversized body never reaches the application at all.
+            return new Response(413, "too large");
         }
         WebhookVerifier.Result result = verifier.verify(signatureHeader, rawBody);
         if (result != WebhookVerifier.Result.VALID) {

@@ -55,4 +55,20 @@ class ShipmentTrackerTest {
                 Instant.parse("2026-12-29T09:00:00Z"), "", "2"));
         assertThat(tracker.find("courier-a", "WB1").orElseThrow().status()).isEqualTo(ShipmentStatus.PICKED_UP);
     }
+
+    @Test
+    void anUnknownFirstEventDoesNotInventAStatusOrBlockEarlierUpdates() {
+        assertThat(tracker.apply(event("e1", ShipmentStatus.UNKNOWN, "2026-12-29T10:00:00Z"))).isEqualTo(Outcome.NEEDS_REVIEW);
+        assertThat(tracker.find("courier-b", "WB1").orElseThrow().status()).isEqualTo(ShipmentStatus.UNKNOWN);
+        // A real update from earlier in the day arrives next; it must still count.
+        assertThat(tracker.apply(event("e0", ShipmentStatus.PICKED_UP, "2026-12-29T09:00:00Z"))).isEqualTo(Outcome.APPLIED);
+        assertThat(tracker.find("courier-b", "WB1").orElseThrow().status()).isEqualTo(ShipmentStatus.PICKED_UP);
+    }
+
+    @Test
+    void aLateOlderEventAfterDeliveryIsHistoryNotAnAlert() {
+        tracker.apply(event("e2", ShipmentStatus.DELIVERED, "2026-12-29T09:35:00Z"));
+        assertThat(tracker.apply(event("e1", ShipmentStatus.OUT_FOR_DELIVERY, "2026-12-29T08:00:00Z")))
+                .isEqualTo(Outcome.OLDER_THAN_CURRENT);
+    }
 }
