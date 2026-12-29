@@ -19,7 +19,9 @@ import java.time.Instant;
  * {@link #maxFutureSeconds()} ahead of our clock (catches a wrong time zone or a broken partner clock).
  *
  * <p>The validator reads "now" from Bean Validation's {@code ClockProvider}, so tests can fix the clock.
- * The built-in {@code @PastOrPresent} has no tolerance, and partner clocks are never exactly ours.
+ * The standard {@code @PastOrPresent} has no tolerance attribute. Hibernate Validator's
+ * {@code hibernate.validator.temporal_validation_tolerance} exists, but applies to every temporal
+ * constraint in the application; this one is per field and also has a lower bound.
  */
 @Documented
 @Constraint(validatedBy = PlausibleEventTime.Validator.class)
