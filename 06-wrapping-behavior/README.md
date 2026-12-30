@@ -1,6 +1,6 @@
 # Post 6: Wrapping behavior
 
-Code for **Proxy, Decorator and Interceptor in Java** (the Passport Seva Kendra). The running example: a merchant settlement-statement service, wrapped with timing, caching, access checks, validation and masked logging, while the service itself knows nothing about any of them.
+Code for **[Wrapper Patterns in Java: Decorator, Proxy and Interceptor](https://architect-abhikul.blogspot.com/2026/12/wrapper-patterns-in-java-decorator.html)** (the Passport Seva Kendra). The running example: a merchant settlement-statement service, wrapped with timing, caching, access checks, validation and masked logging, while the service itself knows nothing about any of them.
 
 | Package | What it shows |
 |---|---|
