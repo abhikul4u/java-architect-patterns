@@ -31,6 +31,7 @@
     <module>03-values-that-cannot-go-wrong</module>
     <module>04-connecting</module>
     <module>05-many-third-parties</module>
+    <module>06-wrapping-behavior</module>
     <module>benchmarks</module>
   </modules>
 
