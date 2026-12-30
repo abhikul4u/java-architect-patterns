@@ -66,6 +66,9 @@ class SettlementFileTest {
         SettlementLine longAccount = new SettlementLine("L1", "M100001", "Annapurna Stores", "0011223344556677889", 100);
         assertThatThrownBy(() -> new FixedWidthBankFile().write(batch(longAccount)))
                 .hasMessage("account is 19 characters; the field holds 18");
+        SettlementLine newline = new SettlementLine("L1", "M100001", "Annapurna Stores", "0011\r\nD9999999", 100);
+        assertThatThrownBy(() -> new FixedWidthBankFile().write(batch(newline)))
+                .hasMessage("account contains a control character");
         assertThatThrownBy(() -> Fields.number(10_000_000_000_000L, 13, "amount"))
                 .hasMessage("amount has 14 digits; the field holds 13");
     }
@@ -74,11 +77,12 @@ class SettlementFileTest {
     void everyBatchProblemIsFoundBeforeAnyByteIsWritten() {
         SettlementBatch bad = new SettlementBatch("B-1", DAY, 0, List.of(
                 new SettlementLine("L1", "X1", "A", "", 100),
-                new SettlementLine("L1", "M100002", "B", "556677889900", -5)));
+                new SettlementLine("L1", "M100002", "B", "556677889900", -5),
+                new SettlementLine(" ", "M100003", "C", "998877665544", 10)));
         assertThatThrownBy(() -> new CsvBankFile().write(bad))
                 .isInstanceOfSatisfying(InvalidBatchException.class, e -> assertThat(e.problems()).containsExactly(
                         "line L1 has an invalid merchant id", "line L1 has no account",
-                        "duplicate line L1", "line L1 has a negative amount"));
+                        "duplicate line L1", "line L1 has a negative amount", "a line has no id"));
     }
 
     @Test

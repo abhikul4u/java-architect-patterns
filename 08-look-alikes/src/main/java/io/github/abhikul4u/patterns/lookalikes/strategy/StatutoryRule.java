@@ -12,20 +12,27 @@ import java.util.Objects;
  * A rule set by law, not by a commercial plan: no fee may be charged on certain payments.
  *
  * <p>In India, UPI and RuPay debit card payments carried no merchant fee from January 2020. A 2026
- * amendment allowed fees again, and a notification kept them at zero for such payments up to
- * ₹2,000. The rule is a list of dated versions, chosen by the payment's date, so a fee recomputed
- * for an old payment uses the rule that applied then. The dates and limits below are configuration
- * for this example; take the real ones from the regulation and your bank.
+ * amendment allowed fees again, and a notification kept RuPay debit card payments, and UPI payments
+ * up to ₹2,000, free of any charge. The rule is a list of dated versions, chosen by the payment's
+ * date, so a fee recomputed for an old payment uses the rule that applied then. The dates and limits
+ * below are configuration for this example; take the real ones from the regulation and your bank.
  *
  * <p>The rule wraps every plan (a Decorator, post 6) so no plan can forget it.
  */
 public final class StatutoryRule {
 
-    /** From {@code effectiveFrom}, UPI and RuPay debit payments up to {@code zeroUpToPaise} are free; null means all of them. */
-    public record Version(LocalDate effectiveFrom, Long zeroUpToPaise, String citation) {
+    /**
+     * From {@code effectiveFrom}, UPI payments up to {@code upiZeroUpToPaise} and RuPay debit
+     * payments up to {@code rupayDebitZeroUpToPaise} are free; a null limit means all of them.
+     */
+    public record Version(LocalDate effectiveFrom, Long upiZeroUpToPaise, Long rupayDebitZeroUpToPaise, String citation) {
         public Version {
             Objects.requireNonNull(effectiveFrom, "effectiveFrom");
             Objects.requireNonNull(citation, "citation");
+            if ((upiZeroUpToPaise != null && upiZeroUpToPaise < 0)
+                    || (rupayDebitZeroUpToPaise != null && rupayDebitZeroUpToPaise < 0)) {
+                throw new IllegalArgumentException("limits can't be negative");
+            }
         }
     }
 
@@ -36,12 +43,16 @@ public final class StatutoryRule {
         if (this.versions.isEmpty()) {
             throw new IllegalArgumentException("at least one version is needed");
         }
+        for (int i = 1; i < this.versions.size(); i++) {
+            if (this.versions.get(i).effectiveFrom().equals(this.versions.get(i - 1).effectiveFrom())) {
+                throw new IllegalArgumentException("two versions start on " + this.versions.get(i).effectiveFrom());
+            }
+        }
     }
 
     public Fee apply(Payment payment, long monthToDatePaise, PricingPlan plan) {
         Version rule = versionFor(payment.date());
-        if (rule != null && covered(payment)
-                && (rule.zeroUpToPaise() == null || payment.amountPaise() <= rule.zeroUpToPaise())) {
+        if (rule != null && free(rule, payment)) {
             return new Fee(0, plan.id(), plan.version(), "zero by law: " + rule.citation());
         }
         return plan.fee(payment, monthToDatePaise);
@@ -57,7 +68,17 @@ public final class StatutoryRule {
         return found;      // null before the first version: the rule didn't exist yet
     }
 
-    private static boolean covered(Payment p) {
-        return p.method() == Method.UPI || (p.method() == Method.DEBIT_CARD && p.network() == Network.RUPAY);
+    private static boolean free(Version rule, Payment p) {
+        if (p.method() == Method.UPI) {
+            return within(p.amountPaise(), rule.upiZeroUpToPaise());
+        }
+        if (p.method() == Method.DEBIT_CARD && p.network() == Network.RUPAY) {
+            return within(p.amountPaise(), rule.rupayDebitZeroUpToPaise());
+        }
+        return false;
+    }
+
+    private static boolean within(long amountPaise, Long limitPaise) {
+        return limitPaise == null || amountPaise <= limitPaise;
     }
 }

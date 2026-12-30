@@ -27,6 +27,9 @@ public final class Fields {
     /** Left-aligned text, padded with spaces. Too long is an error: a cut account number pays a stranger. */
     public static String text(String value, int width, String name) {
         String v = value == null ? "" : value;
+        if (v.chars().anyMatch(c -> c < 0x20 || c == 0x7F)) {
+            throw new IllegalArgumentException(name + " contains a control character");   // a CR or LF would start a new record
+        }
         if (v.length() > width) {
             throw new IllegalArgumentException(name + " is " + v.length() + " characters; the field holds " + width);
         }

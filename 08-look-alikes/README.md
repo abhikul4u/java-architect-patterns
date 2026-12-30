@@ -4,9 +4,9 @@ Code for **Post 8: Strategy, State and Template Method** (the IRCTC train ticket
 
 | Package | What it shows |
 |---|---|
-| `strategy` | Pricing plans as a sealed set of records (`FlatRate`, `TieredRate`), loaded from configuration through a whitelist (`PlanRegistry`), versioned and never edited. A dated `StatutoryRule` wraps every plan, so a legal zero-fee rule applies whatever the plan, and an old payment is priced by the rule of its date. Every `Fee` records the plan id, version and rule that produced it |
-| `state` | The payment lifecycle as one pure function over (state, event) with record patterns and guards (`Transitions`), the same lifecycle as classic State objects (`classic.PaymentContext`), and a `PaymentStore` that applies events with compare and set, ignores repeated event ids and audits every attempt, refused ones included |
-| `template` | `SettlementFileTemplate` with a `final` `write`: validation, control total, the bank's header, lines and trailer, and a SHA-256 of the exact bytes. CSV fields neutralize spreadsheet formulas; fixed-width fields fail instead of truncating. The same thing by composition (`SettlementFileWriter` with a `FileFormat`) writes identical bytes |
+| `strategy` | Pricing plans as a sealed set of records (`FlatRate`, `TieredRate`), loaded from configuration through a whitelist (`PlanRegistry`), versioned and never edited. A dated `StatutoryRule` wraps every plan, so a legal zero-fee rule (with separate limits for UPI and RuPay debit) applies whatever the plan, and an old payment is priced by the rule of its date. Every `Fee` records the plan id, version and rule that produced it |
+| `state` | The payment lifecycle as one pure function over (state, event) with record patterns and guards (`Transitions`), the same lifecycle as classic State objects (`classic.PaymentContext`), and a `PaymentStore` that applies events with compare and set, ignores repeated event ids, refuses an id reused for a different event, and audits creation and every attempt, refused ones included |
+| `template` | `SettlementFileTemplate` with a `final` `write`: validation, control total, the bank's header, lines and trailer, and a SHA-256 of the exact bytes. CSV fields neutralize spreadsheet formulas; fixed-width fields fail instead of truncating and refuse control characters that would start a new record. The same thing by composition (`SettlementFileWriter` with a `FileFormat`) writes identical bytes |
 
 Tests worth reading first:
 

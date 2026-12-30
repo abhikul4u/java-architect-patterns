@@ -6,9 +6,19 @@ public sealed interface PaymentEvent
                 PaymentEvent.Cancel, PaymentEvent.Refund {
 
     record Authorize(String authCode) implements PaymentEvent {
+        public Authorize {
+            if (authCode == null || authCode.isBlank()) {
+                throw new IllegalArgumentException("an authorization needs an auth code");
+            }
+        }
     }
 
     record Decline(String reason) implements PaymentEvent {
+        public Decline {
+            if (reason == null || reason.isBlank()) {
+                throw new IllegalArgumentException("a decline needs a reason");
+            }
+        }
     }
 
     record Capture(long amountPaise) implements PaymentEvent {

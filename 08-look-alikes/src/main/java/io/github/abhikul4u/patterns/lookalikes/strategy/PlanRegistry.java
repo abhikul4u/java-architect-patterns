@@ -1,10 +1,10 @@
 package io.github.abhikul4u.patterns.lookalikes.strategy;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Builds plans from configuration and keeps every version.
@@ -15,7 +15,7 @@ import java.util.Objects;
  */
 public final class PlanRegistry {
 
-    private final Map<String, PricingPlan> byKey = new HashMap<>();
+    private final Map<String, PricingPlan> byKey = new ConcurrentHashMap<>();
 
     public PricingPlan register(Map<String, String> config) {
         Objects.requireNonNull(config, "config");

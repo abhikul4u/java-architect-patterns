@@ -4,11 +4,10 @@ import io.github.abhikul4u.patterns.lookalikes.state.TransitionRecord.Outcome;
 
 import java.time.Clock;
 import java.util.Comparator;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
@@ -20,15 +19,15 @@ import java.util.concurrent.atomic.AtomicReference;
  *   <li><b>One winner:</b> each change is a compare and set on the payment's current version, so two
  *       refunds racing for the same money can't both succeed.</li>
  *   <li><b>Idempotent:</b> an event id seen before is not applied again. Banks and webhooks deliver
- *       the same event more than once (post 5).</li>
- *   <li><b>Audited:</b> every attempt, applied, duplicate or refused, is recorded.</li>
+ *       the same event more than once (post 5). The same id with different content is refused.</li>
+ *   <li><b>Audited:</b> creation and every attempt, applied, duplicate or refused, is recorded.</li>
  * </ul>
  * In a database, the same thing is a conditional update on a version column, plus a unique key on
  * (payment id, event id), in one transaction with the audit row.
  */
 public final class PaymentStore {
 
-    private record Current(PaymentState state, long version, Set<String> seenEventIds) {
+    private record Current(PaymentState state, long version, Map<String, PaymentEvent> seenEvents) {
     }
 
     /** What happened to one event. */
@@ -44,10 +43,12 @@ public final class PaymentStore {
     }
 
     public void create(String paymentId, long amountPaise) {
-        Current first = new Current(new PaymentState.Created(amountPaise), 1, Set.of());
+        Current first = new Current(new PaymentState.Created(amountPaise), 1, Map.of());
         if (payments.putIfAbsent(paymentId, new AtomicReference<>(first)) != null) {
             throw new IllegalArgumentException("payment exists: " + paymentId);
         }
+        audit.add(new TransitionRecord(paymentId, 1, clock.instant(), "system", "create", "CREATE",
+                "NONE", first.state().name(), Outcome.APPLIED));
     }
 
     public Result apply(String paymentId, String eventId, PaymentEvent event, String actor) {
@@ -58,7 +59,12 @@ public final class PaymentStore {
         }
         while (true) {
             Current before = ref.get();
-            if (before.seenEventIds().contains(eventId)) {
+            PaymentEvent earlier = before.seenEvents().get(eventId);
+            if (earlier != null) {
+                if (!earlier.equals(event)) {   // same id, different content: a client bug or tampering, never a retry
+                    record(paymentId, before.version(), actor, eventId, event, before.state(), before.state(), Outcome.REFUSED);
+                    throw new IllegalArgumentException("event id " + eventId + " was already used for a different event");
+                }
                 record(paymentId, before.version(), actor, eventId, event, before.state(), before.state(), Outcome.DUPLICATE);
                 return new Result(before.state(), before.version(), Outcome.DUPLICATE);
             }
@@ -69,9 +75,9 @@ public final class PaymentStore {
                 record(paymentId, before.version(), actor, eventId, event, before.state(), before.state(), Outcome.REFUSED);
                 throw refused;
             }
-            Set<String> seen = new HashSet<>(before.seenEventIds());
-            seen.add(eventId);
-            Current after = new Current(next, before.version() + 1, Set.copyOf(seen));
+            Map<String, PaymentEvent> seen = new HashMap<>(before.seenEvents());
+            seen.put(eventId, event);
+            Current after = new Current(next, before.version() + 1, Map.copyOf(seen));
             if (ref.compareAndSet(before, after)) {
                 record(paymentId, after.version(), actor, eventId, event, before.state(), next, Outcome.APPLIED);
                 return new Result(next, after.version(), Outcome.APPLIED);

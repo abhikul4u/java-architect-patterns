@@ -28,7 +28,9 @@ final class BatchRules {
         Set<String> ids = new HashSet<>();
         long total = 0;
         for (SettlementLine line : batch.lines()) {
-            if (!ids.add(line.lineId())) {
+            if (line.lineId() == null || line.lineId().isBlank()) {
+                problems.add("a line has no id");
+            } else if (!ids.add(line.lineId())) {
                 problems.add("duplicate line " + line.lineId());
             }
             if (line.merchantId() == null || !MERCHANT_ID.matcher(line.merchantId()).matches()) {

@@ -18,10 +18,21 @@ public sealed interface PaymentState
     }
 
     record Authorized(long amountPaise, String authCode) implements PaymentState {
+        public Authorized {
+            if (amountPaise <= 0 || authCode == null || authCode.isBlank()) {
+                throw new IllegalArgumentException("an authorization needs a positive amount and an auth code");
+            }
+        }
     }
 
     /** Captured, possibly partly refunded. */
     record Captured(long capturedPaise, long refundedPaise) implements PaymentState {
+        public Captured {
+            if (capturedPaise <= 0 || refundedPaise < 0 || refundedPaise >= capturedPaise) {
+                throw new IllegalArgumentException("captured must be positive and refunded below it");
+            }
+        }
+
         public long refundablePaise() {
             return capturedPaise - refundedPaise;
         }

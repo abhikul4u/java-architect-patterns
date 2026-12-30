@@ -82,11 +82,22 @@ class PaymentStoreTest {
 
         assertThat(store.audit("P-2")).extracting(TransitionRecord::version, TransitionRecord::event,
                 TransitionRecord::from, TransitionRecord::to, TransitionRecord::outcome).containsExactly(
+                org.assertj.core.groups.Tuple.tuple(1L, "CREATE", "NONE", "CREATED", Outcome.APPLIED),
                 org.assertj.core.groups.Tuple.tuple(2L, "AUTHORIZE", "CREATED", "AUTHORIZED", Outcome.APPLIED),
                 org.assertj.core.groups.Tuple.tuple(3L, "CAPTURE", "AUTHORIZED", "CAPTURED", Outcome.APPLIED),
                 org.assertj.core.groups.Tuple.tuple(4L, "REFUND", "CAPTURED", "REFUNDED", Outcome.APPLIED),
                 org.assertj.core.groups.Tuple.tuple(4L, "REFUND", "REFUNDED", "REFUNDED", Outcome.REFUSED),
                 org.assertj.core.groups.Tuple.tuple(4L, "REFUND", "REFUNDED", "REFUNDED", Outcome.DUPLICATE));
+    }
+
+    @Test
+    void anEventIdReusedForADifferentEventIsRefused() {
+        captured("P-4", 1_000_00);
+        store.apply("P-4", "e-ref-1", new Refund(100_00), "merchant");
+        assertThatThrownBy(() -> store.apply("P-4", "e-ref-1", new Refund(900_00), "merchant"))
+                .hasMessage("event id e-ref-1 was already used for a different event");
+        assertThat(store.state("P-4")).isEqualTo(new Captured(1_000_00, 100_00));
+        assertThat(store.audit("P-4").getLast().outcome()).isEqualTo(Outcome.REFUSED);
     }
 
     @Test

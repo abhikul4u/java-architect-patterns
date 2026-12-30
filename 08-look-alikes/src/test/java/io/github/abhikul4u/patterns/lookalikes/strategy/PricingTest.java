@@ -18,8 +18,8 @@ class PricingTest {
 
     /** Illustrative configuration: dates from the regulation, as they would be loaded from config. */
     private final StatutoryRule law = new StatutoryRule(List.of(
-            new StatutoryRule.Version(JAN_2020, null, "zero for all UPI and RuPay debit"),
-            new StatutoryRule.Version(SEP_2026, 2_000_00L, "zero up to Rs 2,000")));
+            new StatutoryRule.Version(JAN_2020, null, null, "all UPI and RuPay debit"),
+            new StatutoryRule.Version(SEP_2026, 2_000_00L, null, "UPI up to Rs 2,000 and all RuPay debit")));
 
     private final PricingPlan flat = new FlatRate("standard", 1, 190);
     private final PricingPlan tiered = new TieredRate("volume", 2, List.of(
@@ -52,13 +52,16 @@ class PricingTest {
 
         assertThat(law.apply(bigUpiBefore, 0, flat).paise()).isZero();
         assertThat(law.apply(bigUpiAfter, 0, flat).paise()).isEqualTo(95_00);
-        assertThat(law.apply(smallUpiAfter, 0, flat)).isEqualTo(new Fee(0, "standard", 1, "zero by law: zero up to Rs 2,000"));
+        assertThat(law.apply(smallUpiAfter, 0, flat))
+                .isEqualTo(new Fee(0, "standard", 1, "zero by law: UPI up to Rs 2,000 and all RuPay debit"));
+        assertThat(law.apply(pay(SEP_2026, 2_000_01, Method.UPI, Network.NONE), 0, flat).paise()).isEqualTo(38_00);
     }
 
     @Test
     void onlyUpiAndRupayDebitAreCovered() {
         LocalDate d = SEP_2026.plusMonths(1);
         assertThat(law.apply(pay(d, 1_000_00, Method.DEBIT_CARD, Network.RUPAY), 0, flat).paise()).isZero();
+        assertThat(law.apply(pay(d, 50_000_00, Method.DEBIT_CARD, Network.RUPAY), 0, flat).paise()).isZero();   // no cap for RuPay debit
         assertThat(law.apply(pay(d, 1_000_00, Method.CREDIT_CARD, Network.RUPAY), 0, flat).paise()).isEqualTo(19_00);
         assertThat(law.apply(pay(d, 1_000_00, Method.DEBIT_CARD, Network.VISA), 0, flat).paise()).isEqualTo(19_00);
         assertThat(law.apply(pay(d, 1_000_00, Method.NET_BANKING, Network.NONE), 0, flat).paise()).isEqualTo(19_00);
@@ -68,6 +71,15 @@ class PricingTest {
     void beforeTheFirstVersionThereWasNoSuchRule() {
         Payment oldUpi = pay(LocalDate.of(2019, 6, 1), 1_000_00, Method.UPI, Network.NONE);
         assertThat(law.apply(oldUpi, 0, flat).paise()).isEqualTo(19_00);
+    }
+
+    @Test
+    void badRuleVersionsAreRefused() {
+        assertThatThrownBy(() -> new StatutoryRule(List.of(
+                new StatutoryRule.Version(SEP_2026, null, null, "a"), new StatutoryRule.Version(SEP_2026, 1L, null, "b"))))
+                .hasMessageContaining("two versions start on 2026-09-14");
+        assertThatThrownBy(() -> new StatutoryRule.Version(SEP_2026, -1L, null, "a")).hasMessageContaining("can't be negative");
+        assertThatThrownBy(() -> new StatutoryRule(List.of())).hasMessageContaining("at least one version");
     }
 
     @Test

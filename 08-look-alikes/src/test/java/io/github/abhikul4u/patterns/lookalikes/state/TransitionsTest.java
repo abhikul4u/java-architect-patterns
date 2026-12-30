@@ -64,6 +64,15 @@ class TransitionsTest {
     }
 
     @Test
+    void statesAndEventsCantHoldImpossibleData() {
+        assertThatThrownBy(() -> new Captured(100, 100)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new Captured(100, -1)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new Authorized(100, " ")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new Authorize("")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new Decline(null)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void theClassicStatePatternAndTheSwitchAgreeOnRandomEventSequences() {
         Random random = new Random(8);
         for (int run = 0; run < 2_000; run++) {
