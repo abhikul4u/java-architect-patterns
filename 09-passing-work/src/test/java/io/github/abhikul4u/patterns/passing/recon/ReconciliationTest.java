@@ -63,7 +63,7 @@ class ReconciliationTest {
             bigLedger.put(order, (long) i * 100);
             long amount = i % 97 == 0 ? i * 100L + 1 : i * 100L;          // some mismatches
             String status = i % 31 == 0 ? "FAILED" : "SUCCESS";            // some failures
-            int utr = i % 53 == 0 ? i - 1 : i;                             // some duplicates
+            int utr = i % 53 == 0 ? i - 1 : i;                             // some UTRs reused for another order
             big.add("UTR%012d,%s,%d,2026-12-29,%s".formatted(utr, order, amount, status));
         }
         Run<Matched> sequential = Reconciliation.forOneFile(clock, bigLedger).runSequential(big);
