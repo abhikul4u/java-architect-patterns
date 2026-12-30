@@ -56,6 +56,8 @@ class SettlementFileTest {
         assertThat(Fields.csv("+91 98765")).isEqualTo("\"'+91 98765\"");
         assertThat(Fields.csv("-5")).isEqualTo("\"'-5\"");
         assertThat(Fields.csv("@SUM(A1)")).isEqualTo("\"'@SUM(A1)\"");
+        assertThat(Fields.csv("\n=1+1")).isEqualTo("\"'\n=1+1\"");
+        assertThat(Fields.csv("\uFF1D1+1")).isEqualTo("\"'\uFF1D1+1\"");          // full-width equals
         assertThat(Fields.csv("Plain")).isEqualTo("\"Plain\"");
     }
 

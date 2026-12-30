@@ -6,14 +6,19 @@ public final class Fields {
     private Fields() {
     }
 
+    /** Characters that make a spreadsheet treat a cell as a formula, per OWASP, full-width forms included. */
+    private static final String FORMULA_STARTS = "=+-@\t\r\n\uFF1D\uFF0B\uFF0D\uFF20";
+
     /**
      * A CSV field that a spreadsheet can't execute. A merchant can name their business
-     * {@code =HYPERLINK(...)}; opened in a spreadsheet, that cell would run. Fields starting with
-     * {@code = + - @}, a tab or a carriage return get a leading apostrophe, and every field is quoted.
+     * {@code =HYPERLINK(...)}; opened in a spreadsheet, that cell would run. Fields starting with a
+     * formula character get a leading apostrophe, and every field is quoted with quotes doubled.
+     * Spreadsheets can undo this when a file is saved and reopened, so a file meant for a bank's
+     * machine should not pass through a spreadsheet at all.
      */
     public static String csv(String value) {
         String v = value == null ? "" : value;
-        if (!v.isEmpty() && "=+-@\t\r".indexOf(v.charAt(0)) >= 0) {
+        if (!v.isEmpty() && FORMULA_STARTS.indexOf(v.charAt(0)) >= 0) {
             v = "'" + v;
         }
         return "\"" + v.replace("\"", "\"\"") + "\"";
