@@ -32,6 +32,7 @@
     <module>04-connecting</module>
     <module>05-many-third-parties</module>
     <module>06-wrapping-behavior</module>
+    <module>07-trees</module>
     <module>benchmarks</module>
   </modules>
 
