@@ -34,6 +34,7 @@
     <module>06-wrapping-behavior</module>
     <module>07-trees</module>
     <module>08-look-alikes</module>
+    <module>09-passing-work</module>
     <module>benchmarks</module>
   </modules>
 
