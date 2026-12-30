@@ -33,6 +33,7 @@
     <module>05-many-third-parties</module>
     <module>06-wrapping-behavior</module>
     <module>07-trees</module>
+    <module>08-look-alikes</module>
     <module>benchmarks</module>
   </modules>
 
