@@ -56,6 +56,18 @@ public final class LazyAnnualReport implements AnnualReport {
         return builds.get();
     }
 
+    /** If a query fails, nothing is stored, so the next reader tries again. */
+    private Built buildFromTwelveMonthlyStatements() {
+        long paise = 0;
+        int payments = 0;
+        for (int m = 1; m <= 12; m++) {
+            Statement s = statements.monthly(merchantId, YearMonth.of(year.getValue(), m));
+            paise += s.settledPaise();
+            payments += s.payments();
+        }
+        return new Built(paise, payments);
+    }
+
     private Built report() {
         Built b = built;
         if (b == null) {
@@ -63,15 +75,8 @@ public final class LazyAnnualReport implements AnnualReport {
             try {
                 b = built;
                 if (b == null) {
-                    builds.incrementAndGet();
-                    long paise = 0;
-                    int payments = 0;
-                    for (int m = 1; m <= 12; m++) {
-                        Statement s = statements.monthly(merchantId, YearMonth.of(year.getValue(), m));
-                        paise += s.settledPaise();
-                        payments += s.payments();
-                    }
-                    built = b = new Built(paise, payments);
+                    built = b = buildFromTwelveMonthlyStatements();
+                    builds.incrementAndGet();               // counted only once it succeeded
                 }
             } finally {
                 lock.unlock();

@@ -17,7 +17,7 @@ public class QuarterlyReport {
 
     public long monthly(String merchantId, YearMonth month) {
         monthlyCalls.incrementAndGet();
-        return Math.abs((merchantId + month).hashCode()) % 1_000_000L;
+        return Math.floorMod((merchantId + month).hashCode(), 1_000_000);   // never negative, unlike Math.abs
     }
 
     public long quarter(String merchantId, YearMonth firstMonth) {

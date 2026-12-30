@@ -3,7 +3,8 @@ package io.github.abhikul4u.patterns.wrapping.intercept;
 /**
  * One step in a chain around a method call. Call {@link Invocation#proceed()} to continue, or
  * return or throw without calling it to stop the chain (for example, a failed access check).
- * Spring's {@code MethodInterceptor} and Jakarta's {@code @AroundInvoke} have the same shape.
+ * The AOP Alliance {@code MethodInterceptor} that Spring AOP uses, and Jakarta's
+ * {@code @AroundInvoke}, have the same shape.
  */
 @FunctionalInterface
 public interface Interceptor {

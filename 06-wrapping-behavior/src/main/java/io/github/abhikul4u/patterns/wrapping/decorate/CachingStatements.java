@@ -14,7 +14,9 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <p>The business rule decides what may be cached, not the technology. A closed month never
  * changes, so it can be cached. The current month changes with every payment, so it is never
- * cached. A cache that ignores this shows a merchant yesterday's numbers.
+ * cached. A cache that ignores this shows a merchant yesterday's numbers. "Current month" is
+ * decided in the clock's time zone, so give it the business's zone (Asia/Kolkata for us), not the
+ * server's: at 00:30 IST on 1 December, a UTC server still thinks it is November.
  *
  * <p>Two production details:
  * <ul>
@@ -77,6 +79,9 @@ public final class CachingStatements implements MerchantStatements {
         } catch (CompletionException e) {
             if (e.getCause() instanceof RuntimeException r) {
                 throw r;                                    // the waiting callers see the real failure too
+            }
+            if (e.getCause() instanceof Error err) {
+                throw err;
             }
             throw e;
         }

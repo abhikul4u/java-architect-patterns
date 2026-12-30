@@ -102,4 +102,21 @@ class DecoratorsTest {
         assertThat(cached.monthly("M100001", YearMonth.of(2026, 10)).settledPaise()).isEqualTo(1);   // tried again
         assertThat(calls[0]).isEqualTo(2);
     }
+
+    @Test
+    void aFailedBuildIsNotKeptAndTheNextReadTriesAgain() {
+        int[] calls = {0};
+        MerchantStatements flaky = (merchantId, month) -> {
+            if (calls[0]++ == 0) {
+                throw new IllegalStateException("database restarting");
+            }
+            return new io.github.abhikul4u.patterns.wrapping.core.Statement(merchantId, month, 1, 1);
+        };
+        LazyAnnualReport report = new LazyAnnualReport(flaky, "M100001", Year.of(2025));
+        org.assertj.core.api.Assertions.assertThatThrownBy(report::totalPaise).isInstanceOf(IllegalStateException.class);
+        assertThat(report.isBuilt()).isFalse();
+        assertThat(report.builds()).isZero();
+        assertThat(report.totalPaise()).isEqualTo(12);
+        assertThat(report.builds()).isEqualTo(1);
+    }
 }

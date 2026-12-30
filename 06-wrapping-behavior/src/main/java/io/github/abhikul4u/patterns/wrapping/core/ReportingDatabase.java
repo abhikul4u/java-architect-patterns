@@ -15,7 +15,8 @@ public final class ReportingDatabase implements MerchantStatements {
     @Override
     public Statement monthly(String merchantId, YearMonth month) {
         queries.incrementAndGet();
-        int seed = Math.abs((merchantId + month).hashCode());
+        // floorMod, not Math.abs: Math.abs(Integer.MIN_VALUE) is still negative.
+        int seed = Math.floorMod((merchantId + month).hashCode(), Integer.MAX_VALUE);
         return new Statement(merchantId, month, 1_00_000_00L + seed % 50_00_000_00L, 100 + seed % 900);
     }
 
