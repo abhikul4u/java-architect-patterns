@@ -5,6 +5,8 @@ import io.github.abhikul4u.patterns.trees.model.Node;
 import io.github.abhikul4u.patterns.trees.model.Store;
 import io.github.abhikul4u.patterns.trees.model.Terminal;
 
+import java.util.List;
+
 /**
  * The monthly fee with pattern matching over the sealed hierarchy (Java 21).
  *
@@ -21,8 +23,16 @@ public final class Fees {
     public static long monthlyFee(Node node) {
         return switch (node) {
             case Terminal t -> (t.active() ? FeeRules.ACTIVE_TERMINAL_RENTAL : 0) + FeeRules.onSettled(t.settledPaise());
-            case Store s -> FeeRules.STORE_FEE + s.children().stream().mapToLong(Fees::monthlyFee).sum();
-            case Group g -> g.children().stream().mapToLong(Fees::monthlyFee).sum();
+            case Store s -> FeeRules.STORE_FEE + sum(s.children());
+            case Group g -> sum(g.children());
         };   // no default: a default would silently swallow a new node type
+    }
+
+    private static long sum(List<? extends Node> children) {
+        long total = 0;
+        for (Node child : children) {      // a plain loop, like FeeVisitor, so the benchmark compares dispatch, not streams
+            total += monthlyFee(child);
+        }
+        return total;
     }
 }
