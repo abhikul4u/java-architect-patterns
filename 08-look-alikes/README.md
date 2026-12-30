@@ -1,6 +1,6 @@
 # Post 8: Look-alikes
 
-Code for **Post 8: Strategy, State and Template Method** (the IRCTC train ticket). The three patterns draw almost the same class diagram; what differs is who decides the behavior and when. The running example is a payments platform: merchant pricing plans (Strategy), the life of a card payment (State) and the daily settlement file for each bank (Template Method).
+Code for **[Behavioral Patterns in Java: Strategy, State and Template Method](https://architect-abhikul.blogspot.com/2026/12/behavioral-patterns-in-java-strategy.html)** (the IRCTC train ticket). The three patterns draw almost the same class diagram; what differs is who decides the behavior and when. The running example is a payments platform: merchant pricing plans (Strategy), the life of a card payment (State) and the daily settlement file for each bank (Template Method).
 
 | Package | What it shows |
 |---|---|
