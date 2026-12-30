@@ -1,6 +1,6 @@
 # Post 9: Passing work along
 
-Code for **Pipeline Patterns in Java: Chain of Responsibility and Pipes and Filters** (the refund desk and the milk dairy). Both patterns pass work from one small step to the next. In a chain, any link may stop the request, and the work ends there. In a pipeline, every item goes through every filter that does not drop it, and each filter changes it a little. The running example is a payments platform: risk checks before a payment is authorized, the route a refund takes for approval, and the bank's daily reconciliation file.
+Code for **[Pipeline Patterns in Java: Chain of Responsibility and Pipes and Filters](https://architect-abhikul.blogspot.com/2026/12/pipeline-patterns-in-java-chain-of.html)** (the refund desk and the milk dairy). Both patterns pass work from one small step to the next. In a chain, any link may stop the request, and the work ends there. In a pipeline, every item goes through every filter that does not drop it, and each filter changes it a little. The running example is a payments platform: risk checks before a payment is authorized, the route a refund takes for approval, and the bank's daily reconciliation file.
 
 | Package | What it shows |
 |---|---|
