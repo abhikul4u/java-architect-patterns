@@ -30,12 +30,26 @@ public final class Normalizer {
     }
 
     public ShipmentEvent normalize(String partner, Map<String, String> message) {
+        return normalize(partner, message, new CorrectionLog());
+    }
+
+    /** Same, recording the corrections applied into {@code fixes} for the audit trail. */
+    public ShipmentEvent normalize(String partner, Map<String, String> message, CorrectionLog fixes) {
         Objects.requireNonNull(message, "message");
+        return translatorFor(partner).translate(message, fixes);
+    }
+
+    /** The mapping version that would translate this partner's messages now. */
+    public String mappingVersion(String partner) {
+        return translatorFor(partner).mappingVersion();
+    }
+
+    private MessageTranslator translatorFor(String partner) {
         MessageTranslator t = byPartner.get(partner);
         if (t == null) {
             throw new TranslationException("no translator for partner " + partner);
         }
-        return t.translate(message);
+        return t;
     }
 
     public boolean knows(String partner) {

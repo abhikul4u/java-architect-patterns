@@ -1,7 +1,11 @@
 package io.github.abhikul4u.patterns.integrating.webhook;
 
+import io.github.abhikul4u.patterns.integrating.audit.AuditEntry;
+import io.github.abhikul4u.patterns.integrating.audit.AuditTrail;
+import io.github.abhikul4u.patterns.integrating.audit.InMemoryAuditTrail;
 import io.github.abhikul4u.patterns.integrating.canonical.ShipmentEvent;
 import io.github.abhikul4u.patterns.integrating.tracking.ShipmentTracker;
+import io.github.abhikul4u.patterns.integrating.translate.CorrectionLog;
 import io.github.abhikul4u.patterns.integrating.translate.Normalizer;
 import io.github.abhikul4u.patterns.integrating.translate.TranslationException;
 import io.github.abhikul4u.patterns.integrating.validate.EventValidator;
@@ -9,6 +13,7 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -25,6 +30,11 @@ import java.util.concurrent.ConcurrentLinkedQueue;
  * <p>Every step is thread-safe and the domain doesn't care about arrival order (it orders by event
  * time and drops duplicates), so {@link #drainParallel} can process many messages at once. In
  * production that is several consumers on a queue partitioned by shipment.
+ *
+ * <p>Every message ends with exactly one audit entry: PARKED with the reason, or the tracker's
+ * outcome (APPLIED, DUPLICATE, OLDER_THAN_CURRENT, AFTER_FINAL_STATE, NEEDS_REVIEW), with the
+ * event id, the mapping version and the corrections applied. Together with the receiver's
+ * RECEIVED entry, any shipment status can be traced back to the exact partner bytes behind it.
  */
 public final class InboxProcessor {
 
@@ -38,11 +48,20 @@ public final class InboxProcessor {
     private final EventValidator validator;
     private final ShipmentTracker tracker;
     private final Queue<Parked> parkingLot = new ConcurrentLinkedQueue<>();
+    private final AuditTrail audit;
+    private final Clock clock;
 
     public InboxProcessor(Normalizer normalizer, EventValidator validator, ShipmentTracker tracker) {
+        this(normalizer, validator, tracker, new InMemoryAuditTrail(), Clock.systemUTC());
+    }
+
+    public InboxProcessor(Normalizer normalizer, EventValidator validator, ShipmentTracker tracker,
+                          AuditTrail audit, Clock clock) {
         this.normalizer = normalizer;
         this.validator = validator;
         this.tracker = tracker;
+        this.audit = audit;
+        this.clock = clock;
     }
 
     /** Processes everything waiting, one at a time; returns how many updates changed a shipment. */
@@ -71,22 +90,36 @@ public final class InboxProcessor {
             if (json == null) {                           // the body was the JSON literal null
                 throw new TranslationException("body is not a JSON object");
             }
-            ShipmentEvent event = normalizer.normalize(item.partner(), flatten(json));
+            CorrectionLog fixes = new CorrectionLog();
+            ShipmentEvent event = normalizer.normalize(item.partner(), flatten(json), fixes);
+            String version = normalizer.mappingVersion(item.partner());
             List<String> problems = validator.problems(event);
             if (!problems.isEmpty()) {
-                parkingLot.add(new Parked(item, "invalid: " + String.join("; ", problems)));
+                park(item, event.eventId(), "invalid: " + String.join("; ", problems), version, fixes.applied());
                 return false;
             }
-            return tracker.apply(event) == ShipmentTracker.Outcome.APPLIED;
-        } catch (TranslationException | JacksonException e) {
-            parkingLot.add(new Parked(item, e.getMessage()));
+            ShipmentTracker.Outcome outcome = tracker.apply(event);
+            audit.record(new AuditEntry(clock.instant(), item.id(), item.partner(), AuditEntry.Stage.valueOf(outcome.name()),
+                    event.eventId(), event.trackingId() + " " + event.status(), version, fixes.applied()));
+            return outcome == ShipmentTracker.Outcome.APPLIED;
+        } catch (TranslationException e) {
+            park(item, "", e.getMessage(), "", List.of());     // our own messages: field names, never values
+        } catch (JacksonException e) {
+            // Parser messages can quote parts of the body; the trail records only the kind of failure.
+            park(item, "", "not valid JSON (" + e.getClass().getSimpleName() + ")", "", List.of());
         } catch (RuntimeException e) {
             // A bug of ours, not a bad message. The item is already off the queue, so park it
             // rather than lose it; replay it once the bug is fixed. (With an inbox table, the
             // row is marked done only after success, so a crash can't lose it at all.)
-            parkingLot.add(new Parked(item, "unexpected: " + e));
+            park(item, "", "unexpected: " + e, "", List.of());
         }
         return false;
+    }
+
+    private void park(WebhookReceiver.InboxItem item, String eventId, String reason, String version, List<String> fixes) {
+        parkingLot.add(new Parked(item, reason));
+        audit.record(new AuditEntry(clock.instant(), item.id(), item.partner(), AuditEntry.Stage.PARKED,
+                eventId, reason, version, fixes));
     }
 
     public List<Parked> parkingLot() {

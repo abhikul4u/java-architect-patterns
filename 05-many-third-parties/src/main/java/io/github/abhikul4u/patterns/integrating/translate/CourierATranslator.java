@@ -19,21 +19,26 @@ public final class CourierATranslator implements MessageTranslator {
     }
 
     @Override
-    public ShipmentEvent translate(Map<String, String> m) {
+    public String mappingVersion() {
+        return "courier-a@2026-12-29";
+    }
+
+    @Override
+    public ShipmentEvent translate(Map<String, String> m, CorrectionLog fixes) {
         String code = required(m, "status_code", PARTNER);
         Instant at;
         try {
-            at = Instant.ofEpochMilli(Corrections.epochMillis(Long.parseLong(required(m, "ts", PARTNER))));
+            at = Instant.ofEpochMilli(fixes.epochMillis(Long.parseLong(required(m, "ts", PARTNER))));
         } catch (NumberFormatException e) {
             throw new TranslationException(PARTNER + ": ts is not epoch milliseconds", e);
         }
         return new ShipmentEvent(
                 required(m, "id", PARTNER),
                 PARTNER,
-                Corrections.trackingId(required(m, "awb", PARTNER)),
+                fixes.trackingId(required(m, "awb", PARTNER)),
                 statusFor(code),
                 at,
-                Corrections.location(m.get("hub")),   // optional: a missing hub is not an error
+                fixes.location(m.get("hub")),   // optional: a missing hub is not an error
                 code);
     }
 

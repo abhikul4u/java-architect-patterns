@@ -28,7 +28,12 @@ public final class CourierCTranslator implements MessageTranslator {
     }
 
     @Override
-    public ShipmentEvent translate(Map<String, String> m) {
+    public String mappingVersion() {
+        return "courier-c@2026-12-29 (v1, v2)";
+    }
+
+    @Override
+    public ShipmentEvent translate(Map<String, String> m, CorrectionLog fixes) {
         String version = m.getOrDefault("schema_version", "1");   // v1 had no version field at all
         String partnerStatus;
         ShipmentStatus status;
@@ -52,8 +57,8 @@ public final class CourierCTranslator implements MessageTranslator {
             throw new TranslationException(PARTNER + ": time is not ISO-8601 with an offset", e);
         }
         return new ShipmentEvent(required(m, "event_id", PARTNER), PARTNER,
-                Corrections.trackingId(required(m, "tracking_number", PARTNER)), status, at,
-                Corrections.location(m.get("location")), partnerStatus);
+                fixes.trackingId(required(m, "tracking_number", PARTNER)), status, at,
+                fixes.location(m.get("location")), partnerStatus);
     }
 
     static ShipmentStatus fromV1(String state) {

@@ -36,7 +36,12 @@ public final class CourierBTranslator implements MessageTranslator {
     }
 
     @Override
-    public ShipmentEvent translate(Map<String, String> m) {
+    public String mappingVersion() {
+        return "courier-b@2026-12-29";
+    }
+
+    @Override
+    public ShipmentEvent translate(Map<String, String> m, CorrectionLog fixes) {
         String scanType = required(m, "scan_type", PARTNER).toUpperCase(Locale.ROOT);
         Instant at;
         try {
@@ -47,10 +52,10 @@ public final class CourierBTranslator implements MessageTranslator {
         return new ShipmentEvent(
                 required(m, "scan_id", PARTNER),
                 PARTNER,
-                Corrections.trackingId(required(m, "waybill", PARTNER)),
+                fixes.trackingId(required(m, "waybill", PARTNER)),
                 statusFor(scanType),
                 at,
-                Corrections.location(m.get("city")),
+                fixes.location(m.get("city")),
                 scanType);
     }
 
