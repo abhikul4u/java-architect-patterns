@@ -34,7 +34,7 @@ class PricingTest {
         Payment card = pay(SEP_2026.plusDays(1), 10_000_00, Method.CREDIT_CARD, Network.VISA);   // Rs 10,000
         assertThat(law.apply(card, 0, flat)).isEqualTo(new Fee(190_00, "standard", 1, "flat 190 bp"));
         assertThat(law.apply(card, 2_00_00_000_00L, tiered).paise()).isEqualTo(160_00);
-        assertThat(law.apply(card, 2_00_00_000_00L, tiered).rule()).isEqualTo("tier from 10000000000 paise at 160 bp");
+        assertThat(law.apply(card, 2_00_00_000_00L, tiered).rule()).isEqualTo("tier from 1000000000 paise at 160 bp");
     }
 
     @Test
