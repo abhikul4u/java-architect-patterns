@@ -1,5 +1,6 @@
 package io.github.abhikul4u.patterns.passing.approval;
 
+import java.time.Clock;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -7,18 +8,22 @@ import java.util.Set;
 
 /**
  * The classic Chain of Responsibility: a request goes up the levels until one can handle
- * it. Limits must rise strictly, an amount above the top level is refused, and nobody
- * approves their own request.
+ * it. Limits must rise strictly, an amount above the top level is refused, nobody
+ * approves their own request, and every approval records when it was given. Approver ids
+ * must come from the authenticated session, never from the request body.
  */
 public final class ApprovalRoute {
 
     private final List<Approver> levels;
+    private final Clock clock;
 
-    private ApprovalRoute(List<Approver> levels) {
+    private ApprovalRoute(List<Approver> levels, Clock clock) {
         this.levels = levels;
+        this.clock = clock;
     }
 
-    public static ApprovalRoute of(List<Approver> levels) {
+    public static ApprovalRoute of(List<Approver> levels, Clock clock) {
+        Objects.requireNonNull(clock, "clock");
         if (levels == null || levels.isEmpty()) throw new IllegalArgumentException("a route needs at least one level");
         Set<String> roles = new HashSet<>();
         long previous = 0;
@@ -28,7 +33,7 @@ public final class ApprovalRoute {
             if (level.limitPaise() <= previous) throw new IllegalArgumentException("limits must rise: " + level.role());
             previous = level.limitPaise();
         }
-        return new ApprovalRoute(List.copyOf(levels));
+        return new ApprovalRoute(List.copyOf(levels), clock);
     }
 
     /** The lowest level that may approve this amount. */
@@ -50,7 +55,8 @@ public final class ApprovalRoute {
         if (approverRank < requiredRank) {
             throw new IllegalArgumentException(approverRole + " may not approve; needs " + required.role());
         }
-        return new ApprovalRecord(refund.refundId(), refund.amountPaise(), required.role(), approverId, approverRole);
+        return new ApprovalRecord(refund.refundId(), refund.amountPaise(), required.role(), approverId, approverRole,
+                clock.instant());
     }
 
     private int rankOf(String role) {

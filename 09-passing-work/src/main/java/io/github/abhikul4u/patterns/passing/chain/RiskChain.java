@@ -42,7 +42,7 @@ public final class RiskChain {
             try {
                 stop = Objects.requireNonNull(check.check(payment), "check returned null");
             } catch (RuntimeException e) {
-                // Fail closed: an exception, a timeout or a null is not a pass.
+                // Fail closed: an exception (a timed-out call included) or a null is not a pass.
                 trail.add(new Step(check.name(), Step.Outcome.ERROR, e.getClass().getSimpleName()));
                 return new ChainResult(payment.paymentId(), new Decision.Review("check failed: " + check.name()),
                         check.name(), version, trail);

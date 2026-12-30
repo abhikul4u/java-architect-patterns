@@ -41,7 +41,7 @@ import java.util.concurrent.TimeUnit;
 /**
  * Claims in post 9. (1) What the list-based risk chain costs per payment against the classic
  * linked chain and a hand-written if/else, over 1,024 payments. (2) Order: a check costing
- * about a microsecond placed before or after a cheap check that stops half the payments.
+ * about half a microsecond placed before or after a cheap check that stops half the payments.
  * (3) A 10,000-line reconciliation file through the pipeline in one thread, with one virtual
  * thread per filter, and as one hand-written loop. (4) The same file when two filters do
  * real CPU work, where a thread per filter can use more than one core.
@@ -69,7 +69,7 @@ public class PassingBenchmark {
     private List<String> file;
     private Map<String, Long> ledger;
 
-    /** Stands in for a check that calls a scoring model or does heavy work: about a microsecond of CPU. */
+    /** Stands in for a check that calls a scoring model or does heavy work: about half a microsecond of CPU. */
     static final class DeviceScore implements RiskCheck {
         @Override public String name() { return "device-score"; }
         @Override public Optional<Decision.Stop> check(PaymentRequest p) {
@@ -167,7 +167,7 @@ public class PassingBenchmark {
 
     @Benchmark @OutputTimeUnit(TimeUnit.MICROSECONDS)
     public int fileHandWrittenLoop() {
-        // The same rules in one loop, for the price of the abstraction. Not used in production code.
+        // Most of the same rules in one loop, with no drop list: the floor. Not used in production code.
         Set<String> seen = new java.util.HashSet<>();
         int matched = 0;
         for (String line : file) {

@@ -9,7 +9,8 @@ import java.util.Optional;
 
 /**
  * The textbook form: each handler holds a link to the next one. It works, but the order
- * lives in wiring code, nothing records which handler decided, and the chain is mutable.
+ * lives in wiring code, nothing records which handler decided, and the chain is mutable:
+ * {@code a.then(b); b.then(a);} makes a loop that recurses until the stack overflows.
  * Kept for comparison with {@code RiskChain}.
  */
 public abstract class LinkedCheck {

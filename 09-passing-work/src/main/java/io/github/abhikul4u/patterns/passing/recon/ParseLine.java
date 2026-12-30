@@ -8,7 +8,9 @@ import java.time.format.DateTimeParseException;
 
 /**
  * Turns {@code utr,orderRef,amountPaise,yyyy-mm-dd,status} into a {@link BankRecord}.
- * It refuses long lines and control characters before doing any other work.
+ * It refuses long lines, control characters and anything outside printable ASCII before
+ * doing any other work: {@code Long.parseLong} would otherwise accept digits from other
+ * scripts, such as Devanagari, as an amount.
  */
 public final class ParseLine implements Filter<String, BankRecord> {
 
@@ -22,6 +24,7 @@ public final class ParseLine implements Filter<String, BankRecord> {
         for (int i = 0; i < line.length(); i++) {
             char c = line.charAt(i);
             if (c < 0x20 || c == 0x7f) return Result.reject("control character at position " + (i + 1));
+            if (c > 0x7e) return Result.reject("non-ASCII character at position " + (i + 1));
         }
         String[] f = line.split(",", -1);
         if (f.length != 5) return Result.reject("expected 5 fields, found " + f.length);

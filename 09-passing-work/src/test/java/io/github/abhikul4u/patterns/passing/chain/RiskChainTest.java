@@ -164,6 +164,22 @@ class RiskChainTest {
         assertThat(reviews.get()).isEqualTo(100);
     }
 
+    @Test
+    void velocityMemoryStaysBoundedUnderAFloodAndIdlePayersAreEvicted() {
+        VelocityCheck velocity = new VelocityCheck(5, Duration.ofSeconds(60), clock);
+        for (int i = 0; i < 100_000; i++) velocity.check(pay("FLOOD", "GROCERY", 100));
+        for (int i = 0; i < 1_000; i++) velocity.check(pay("U" + i, "GROCERY", 100));
+        // The flood still goes to review, and no payer holds more than six timestamps (not visible
+        // here, but 100,000 attempts would otherwise be 100,000 entries for one payer).
+        assertThat(velocity.check(pay("FLOOD", "GROCERY", 100))).isPresent();
+        assertThat(velocity.trackedPayers()).isEqualTo(1_001);
+
+        clock.advance(Duration.ofSeconds(61));
+        velocity.evictIdle();
+        assertThat(velocity.trackedPayers()).isZero();
+        assertThat(velocity.check(pay("FLOOD", "GROCERY", 100))).isEmpty();
+    }
+
     /** A clock a test can move forward. */
     static final class MutableClock extends Clock {
         private Instant now;

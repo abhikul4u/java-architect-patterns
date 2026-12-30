@@ -102,6 +102,42 @@ class ReconciliationTest {
     }
 
     @Test
+    void digitsFromOtherScriptsAreRefusedNotParsed() {
+        // Long.parseLong("\u0967\u0968\u096B") is 125: Devanagari digits parse as an amount unless refused first.
+        Run<Matched> run = Reconciliation.forOneFile(clock, ledger).runSequential(List.of(
+                "UTR000000000013,ORD00000001,\u0967\u0968\u096B\u0966\u0966\u0966,2026-12-29,SUCCESS"));
+        assertThat(run.dropped()).extracting(Dropped::reason).containsExactly("non-ASCII character at position 29");
+    }
+
+    @Test
+    void aUtrThatComesBackWithDifferentDetailsIsAConflictNotADuplicate() {
+        Run<Matched> run = Reconciliation.forOneFile(clock, ledger).runSequential(List.of(
+                "UTR000000000001,ORD00000001,125000,2026-12-29,SUCCESS",
+                "UTR000000000001,ORD00000002,49900,2026-12-29,SUCCESS"));
+        assertThat(run.dropped()).extracting(Dropped::filter, Dropped::kind, Dropped::reason).containsExactly(
+                org.assertj.core.groups.Tuple.tuple("dedupe", Dropped.Kind.REJECTED, "UTR reused with different details"));
+    }
+
+    @Test
+    void twoPaymentsForOneOrderAreFlagged() {
+        Run<Matched> run = Reconciliation.forOneFile(clock, ledger).runSequential(List.of(
+                "UTR000000000001,ORD00000001,125000,2026-12-29,SUCCESS",
+                "UTR000000000099,ORD00000001,125000,2026-12-29,SUCCESS"));
+        assertThat(run.accepted()).hasSize(1);
+        assertThat(run.dropped()).extracting(Dropped::line, Dropped::reason)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple(2L, "order already matched in this file"));
+    }
+
+    @Test
+    void datesAreJudgedInIndianTimeNotUtc() {
+        // 19:00 UTC on 30 Dec is 00:30 IST on 31 Dec: a payment dated 31 Dec is today, not in the future.
+        Clock justAfterMidnightInIndia = Clock.fixed(Instant.parse("2026-12-30T19:00:00Z"), ZoneOffset.UTC);
+        Run<Matched> run = Reconciliation.forOneFile(justAfterMidnightInIndia, ledger).runSequential(List.of(
+                "UTR000000000001,ORD00000001,125000,2026-12-31,SUCCESS"));
+        assertThat(run.accepted()).hasSize(1);
+    }
+
+    @Test
     void aFilterThatThrowsRejectsOneItemAndTheRunGoesOn() throws Exception {
         Filter<String, String> flaky = new Filter<>() {
             @Override public String name() { return "flaky"; }
