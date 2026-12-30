@@ -34,6 +34,6 @@ public final class ScopedReader {
         while (from < path.size() && !scope.covers(index, path.get(from))) {
             from++;
         }
-        return path.subList(from, path.size());
+        return List.copyOf(path.subList(from, path.size()));
     }
 }

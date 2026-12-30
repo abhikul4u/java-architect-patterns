@@ -16,6 +16,6 @@ final class FeeRules {
     }
 
     static long onSettled(long settledPaise) {
-        return Math.floorDiv(Math.multiplyExact(settledPaise, BASIS_POINTS) + 5_000, 10_000);
+        return Math.floorDiv(Math.addExact(Math.multiplyExact(settledPaise, BASIS_POINTS), 5_000), 10_000);
     }
 }

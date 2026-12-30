@@ -73,6 +73,38 @@ class MerchantTreeTest {
     }
 
     @Test
+    void concurrentMovesAllLandAndTheAuditIsInVersionOrder() throws InterruptedException {
+        MerchantTree big = new MerchantTree(SampleTrees.generated(4, 10, 1, 3), Clock.systemUTC(), 8);
+        List<Thread> threads = new java.util.ArrayList<>();
+        for (int r = 0; r < 4; r++) {
+            int region = r;
+            threads.add(Thread.ofVirtual().start(() -> {
+                for (int s = 0; s < 10; s++) {
+                    String store = "S-" + region + "-" + s;
+                    String target = "R-" + ((region + 1) % 4);
+                    while (true) {
+                        try {
+                            big.move(admin, store, target, big.current().number());
+                            break;
+                        } catch (StaleVersionException retry) {
+                            // someone else moved first: re-read and try again
+                        }
+                    }
+                }
+            }));
+        }
+        for (Thread t : threads) {
+            t.join();
+        }
+
+        assertThat(big.current().number()).isEqualTo(41);
+        assertThat(big.audit()).extracting(MoveRecord::version)
+                .containsExactlyElementsOf(java.util.stream.LongStream.rangeClosed(2, 41).boxed().toList());
+        assertThat(big.current().index().parentOf("S-0-7")).contains("R-1");
+        assertThat(big.current().index().parentOf("S-3-2")).contains("R-0");
+    }
+
+    @Test
     void aStaleVersionIsRefusedAndNotAudited() {
         tree.move(admin, "S-MUM-1", "R-S", 1);
 

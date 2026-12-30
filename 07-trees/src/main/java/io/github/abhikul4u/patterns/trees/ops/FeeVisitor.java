@@ -13,7 +13,7 @@ public final class FeeVisitor implements NodeVisitor<Long> {
     public Long visitGroup(Group group) {
         long total = 0;
         for (Branch child : group.children()) {
-            total += child.accept(this);
+            total = Math.addExact(total, child.accept(this));
         }
         return total;
     }
@@ -22,14 +22,14 @@ public final class FeeVisitor implements NodeVisitor<Long> {
     public Long visitStore(Store store) {
         long total = FeeRules.STORE_FEE;
         for (Terminal t : store.children()) {
-            total += t.accept(this);
+            total = Math.addExact(total, t.accept(this));
         }
         return total;
     }
 
     @Override
     public Long visitTerminal(Terminal t) {
-        return (t.active() ? FeeRules.ACTIVE_TERMINAL_RENTAL : 0)
-                + FeeRules.onSettled(t.settledPaise());
+        return Math.addExact(t.active() ? FeeRules.ACTIVE_TERMINAL_RENTAL : 0,
+                FeeRules.onSettled(t.settledPaise()));
     }
 }

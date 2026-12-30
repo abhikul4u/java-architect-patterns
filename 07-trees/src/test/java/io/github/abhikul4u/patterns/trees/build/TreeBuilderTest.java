@@ -69,6 +69,24 @@ class TreeBuilderTest {
     }
 
     @Test
+    void rowsWithoutAKindOrANameAreRefused() {
+        List<NodeRow> rows = new ArrayList<>(SampleTrees.chainRows());
+        rows.add(new NodeRow("S-12", "R-S", null, "No kind", "Chennai", 0, 0, false));
+        rows.add(NodeRow.store("S-13", "R-S", " ", "Chennai"));
+
+        assertThatThrownBy(() -> builder.build(rows))
+                .isInstanceOfSatisfying(TreeValidationException.class, e -> assertThat(e.problems())
+                        .containsExactlyInAnyOrder("S-12 has no kind", "S-13 has no name"));
+    }
+
+    @Test
+    void aRowThatIsItsOwnParentIsACycle() {
+        List<NodeRow> rows = new ArrayList<>(SampleTrees.chainRows());
+        rows.add(NodeRow.group("G-SELF", "G-SELF", "Self"));
+        assertThatThrownBy(() -> builder.build(rows)).hasMessageContaining("not reachable from the root");
+    }
+
+    @Test
     void aRootThatIsNotAGroupIsRefused() {
         assertThatThrownBy(() -> builder.build(List.of(NodeRow.store("S-1", null, "Lonely", "Pune"))))
                 .hasMessageContaining("root S-1 must be a group");

@@ -6,6 +6,7 @@ import io.github.abhikul4u.patterns.trees.access.TreeIndex;
 import io.github.abhikul4u.patterns.trees.model.Group;
 
 import java.time.Clock;
+import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
@@ -61,7 +62,12 @@ public final class MerchantTree {
         return after;
     }
 
+    /**
+     * Successful moves in version order. Two moves can install their versions in one order and
+     * append in the other, so the list is sorted by the version each record carries. In a database,
+     * write the new tree state and its audit row in one transaction instead.
+     */
     public List<MoveRecord> audit() {
-        return List.copyOf(audit);
+        return audit.stream().sorted(Comparator.comparingLong(MoveRecord::version)).toList();
     }
 }

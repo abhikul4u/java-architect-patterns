@@ -77,6 +77,9 @@ public final class TreeIndex {
 
     /** True if {@code id} is {@code ancestorId} itself or anywhere under it. Walks up, never down. */
     public boolean isWithin(String id, String ancestorId) {
+        if (!byId.containsKey(id)) {
+            return false;                                  // an unknown id is inside nothing, not even itself
+        }
         for (String cur = id; cur != null; cur = parentOf.get(cur)) {
             if (cur.equals(ancestorId)) {
                 return true;

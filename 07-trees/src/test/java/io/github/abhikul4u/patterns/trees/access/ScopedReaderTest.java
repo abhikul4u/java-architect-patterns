@@ -41,6 +41,13 @@ class ScopedReaderTest {
     }
 
     @Test
+    void aGrantOnAnIdThatDoesNotExistCoversNothing() {
+        Scope odd = new Scope("odd", Set.of("T-404"));
+        assertThat(odd.covers(index, "T-404")).isFalse();
+        assertThatThrownBy(() -> reader.find(odd, "T-404")).isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
     void theIndexAnswersUpwardQuestions() {
         assertThat(index.parentOf("S-MUM-1")).contains("R-W");
         assertThat(index.depthOf("T-1")).isEqualTo(4);

@@ -57,6 +57,12 @@ public final class TreeBuilder {
                 problems.add("duplicate id " + row.id());
                 continue;
             }
+            if (row.kind() == null) {
+                problems.add(row.id() + " has no kind");
+            }
+            if (row.name() == null || row.name().isBlank()) {
+                problems.add(row.id() + " has no name");
+            }
             if (row.parentId() == null) {
                 if (root != null) {
                     problems.add("two roots: " + root.id() + " and " + row.id());
@@ -69,7 +75,7 @@ public final class TreeBuilder {
         }
         if (root == null) {
             problems.add("no root row (a row with no parent)");
-        } else if (root.kind() != Kind.GROUP) {
+        } else if (root.kind() != null && root.kind() != Kind.GROUP) {
             problems.add("root " + root.id() + " must be a group");
         }
 
@@ -81,7 +87,7 @@ public final class TreeBuilder {
             NodeRow parent = byId.get(row.parentId());
             if (parent == null) {
                 problems.add(row.id() + " points to missing parent " + row.parentId());
-            } else if (!allowedUnder(parent.kind(), row.kind())) {
+            } else if (parent.kind() != null && row.kind() != null && !allowedUnder(parent.kind(), row.kind())) {
                 problems.add(row.kind() + " " + row.id() + " can't sit under " + parent.kind() + " " + parent.id());
             }
             if (row.kind() == Kind.TERMINAL && (row.settledPaise() < 0 || row.payments() < 0)) {

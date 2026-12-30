@@ -7,6 +7,7 @@ import io.github.abhikul4u.patterns.trees.walk.Trees;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class FeesTest {
 
@@ -22,6 +23,13 @@ class FeesTest {
         // 0.18% of 1,389 paise = 2.5002 paise, rounds to 3; of 1,375 paise = 2.475, rounds to 2.
         assertThat(Fees.monthlyFee(new Terminal("T", "T", 1_389, 1, false))).isEqualTo(3);
         assertThat(Fees.monthlyFee(new Terminal("T", "T", 1_375, 1, false))).isEqualTo(2);
+    }
+
+    @Test
+    void anOverflowingFeeIsAnErrorInBothImplementations() {
+        Terminal huge = new Terminal("T-1", "T", Long.MAX_VALUE / 18, 1, true);
+        assertThatThrownBy(() -> Fees.monthlyFee(huge)).isInstanceOf(ArithmeticException.class);
+        assertThatThrownBy(() -> huge.accept(new FeeVisitor())).isInstanceOf(ArithmeticException.class);
     }
 
     @Test
