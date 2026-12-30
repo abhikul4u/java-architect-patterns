@@ -15,8 +15,8 @@ import java.time.YearMonth;
  */
 public interface MerchantStatements {
 
-    Statement monthly(@Sensitive @NotNull @Pattern(regexp = "M[0-9]{6}") String merchantId,
-                      @NotNull YearMonth month);
+    Statement monthly(@NotNull @Pattern(regexp = "M[0-9]{6}") String merchantId,
+                      @LogSafe @NotNull YearMonth month);
 
     /**
      * A quarter is three monthly statements added up. Note that this default method calls

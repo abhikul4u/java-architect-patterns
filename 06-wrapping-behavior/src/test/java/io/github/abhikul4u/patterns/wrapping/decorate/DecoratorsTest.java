@@ -70,4 +70,36 @@ class DecoratorsTest {
         assertThat(report.builds()).isEqualTo(1);
         assertThat(db.queries()).isEqualTo(12);
     }
+
+    @Test
+    void aHundredSimultaneousMissesCauseOneQuery() throws Exception {
+        ReportingDatabase db = new ReportingDatabase();
+        CachingStatements cached = new CachingStatements(db, CLOCK);
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            List<Future<?>> all = new ArrayList<>();
+            for (int i = 0; i < 100; i++) {
+                all.add(executor.submit(() -> cached.monthly("M100001", YearMonth.of(2026, 10))));
+            }
+            for (Future<?> f : all) {
+                f.get();
+            }
+        }
+        assertThat(db.queries()).isEqualTo(1);
+    }
+
+    @Test
+    void aFailedQueryIsNotCached() {
+        int[] calls = {0};
+        MerchantStatements flaky = (merchantId, month) -> {
+            if (calls[0]++ == 0) {
+                throw new IllegalStateException("database restarting");
+            }
+            return new io.github.abhikul4u.patterns.wrapping.core.Statement(merchantId, month, 1, 1);
+        };
+        CachingStatements cached = new CachingStatements(flaky, CLOCK);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> cached.monthly("M100001", YearMonth.of(2026, 10)))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(cached.monthly("M100001", YearMonth.of(2026, 10)).settledPaise()).isEqualTo(1);   // tried again
+        assertThat(calls[0]).isEqualTo(2);
+    }
 }

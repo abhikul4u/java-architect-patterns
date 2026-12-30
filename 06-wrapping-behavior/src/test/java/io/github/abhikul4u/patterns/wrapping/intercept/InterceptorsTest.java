@@ -111,4 +111,32 @@ class InterceptorsTest {
         assertThatThrownBy(() -> Interceptors.wrap(ReportingDatabase.class, new ReportingDatabase(), List.of()))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void aRetryingInterceptorRunsTheRestOfTheChainAgainOnEveryAttempt() {
+        List<String> trace = new ArrayList<>();
+        Interceptor retryOnce = inv -> {
+            try {
+                return inv.proceed();
+            } catch (IllegalStateException e) {
+                trace.add("retry");
+                return inv.proceed();               // second call on the same invocation
+            }
+        };
+        Interceptor inner = inv -> { trace.add("inner"); return inv.proceed(); };
+        int[] calls = {0};
+        MerchantStatements flaky = new MerchantStatements() {
+            @Override
+            public Statement monthly(String merchantId, YearMonth month) {
+                if (calls[0]++ == 0) {
+                    throw new IllegalStateException("blip");
+                }
+                return new Statement(merchantId, month, 1, 1);
+            }
+        };
+        MerchantStatements s = Interceptors.wrap(MerchantStatements.class, flaky, List.of(retryOnce, inner));
+        s.monthly("M100001", NOVEMBER);
+        // With a shared, mutable position the retry would skip "inner" and go straight to the target.
+        assertThat(trace).containsExactly("inner", "retry", "inner");
+    }
 }

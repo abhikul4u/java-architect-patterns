@@ -29,7 +29,8 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Claim in post 6: what does a wrapper cost? A direct call, two hand-written decorators, a JDK
+ * Claim in post 6: what does a wrapper cost? A direct call, two hand-written decorators, the access
+ * check with its caller context, a JDK
  * dynamic proxy with two pass-through interceptors, the same proxy with Bean Validation, and a
  * logging interceptor that builds its message even though nobody reads it. The target is cheap on
  * purpose, so the wrapper's own cost shows. Next to a real database query, all of these are noise,
@@ -48,6 +49,7 @@ public class WrappingBenchmark {
 
     private MerchantStatements direct;
     private MerchantStatements twoDecorators;
+    private MerchantStatements guarded;
     private MerchantStatements proxyTwoPassThrough;
     private MerchantStatements proxyValidation;
     private MerchantStatements proxyLoggingOff;
@@ -58,7 +60,8 @@ public class WrappingBenchmark {
     @Setup
     public void setUp() {
         direct = new ReportingDatabase();
-        twoDecorators = new TimedStatements(new AuthorizingStatements(new ReportingDatabase()));
+        twoDecorators = new TimedStatements(new TimedStatements(new ReportingDatabase()));
+        guarded = new AuthorizingStatements(new ReportingDatabase());
         proxyTwoPassThrough = Interceptors.wrap(MerchantStatements.class, new ReportingDatabase(), List.of(PASS, PASS));
         validation = new ValidationInterceptor();
         proxyValidation = Interceptors.wrap(MerchantStatements.class, new ReportingDatabase(), List.of(validation));
@@ -80,7 +83,13 @@ public class WrappingBenchmark {
 
     @Benchmark
     public Statement twoHandWrittenDecorators() {
-        return CurrentCaller.runAs(caller, () -> twoDecorators.monthly("M100001", month));
+        return twoDecorators.monthly("M100001", month);
+    }
+
+    /** The access check plus setting and clearing the caller context, as a request would once. */
+    @Benchmark
+    public Statement accessCheckWithCallerContext() {
+        return CurrentCaller.runAs(caller, () -> guarded.monthly("M100001", month));
     }
 
     @Benchmark

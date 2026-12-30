@@ -1,6 +1,6 @@
 package io.github.abhikul4u.patterns.wrapping.intercept;
 
-import io.github.abhikul4u.patterns.wrapping.core.Sensitive;
+import io.github.abhikul4u.patterns.wrapping.core.LogSafe;
 
 import java.lang.reflect.Parameter;
 import java.util.List;
@@ -8,7 +8,8 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /**
- * Logs each call with its outcome and duration, masking any parameter marked {@link Sensitive}.
+ * Logs each call with its outcome and duration. Every parameter is masked unless it is marked
+ * {@link LogSafe}: masking fails closed, so a new parameter can't leak by being forgotten.
  *
  * <p>Masking happens here, once, at the wrapper, so no developer has to remember it at every log
  * line. And the message is built only when logging is enabled: string building on every call is a
@@ -50,8 +51,8 @@ public final class LoggingInterceptor implements Interceptor {
             if (i > 0) {
                 sb.append(", ");
             }
-            boolean sensitive = params[i].isAnnotationPresent(Sensitive.class);
-            sb.append(sensitive ? mask(String.valueOf(args[i])) : String.valueOf(args[i]));
+            boolean safe = params[i].isAnnotationPresent(LogSafe.class);
+            sb.append(safe ? String.valueOf(args[i]) : mask(String.valueOf(args[i])));
         }
         return sb.toString();
     }

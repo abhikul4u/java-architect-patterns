@@ -5,8 +5,8 @@ Code for **Proxy, Decorator and Interceptor in Java** (the Passport Seva Kendra)
 | Package | What it shows |
 |---|---|
 | `core` | The service interface (`MerchantStatements`) with parameter constraints, a stand-in database, and who the caller is (`CurrentCaller`, a ThreadLocal with a note on `ScopedValue` in Java 25) |
-| `decorate` | Hand-written wrappers: a timing Decorator, a caching proxy that caches closed months only, a protection proxy that fails closed, and a virtual proxy that builds a yearly report once, lazily, safely under virtual threads |
-| `intercept` | A JDK dynamic proxy with an interceptor chain: logging with `@Sensitive` masking, and Bean Validation of method parameters, the same thing Spring's `@Validated` does |
+| `decorate` | Hand-written wrappers: a timing Decorator, a caching proxy that caches closed months only (one query per key, no lock held during it, failures not cached), a protection proxy that fails closed, and a virtual proxy that builds a yearly report once, lazily, safely under virtual threads |
+| `intercept` | A JDK dynamic proxy with an interceptor chain: logging that masks every parameter unless it is marked `@LogSafe`, and Bean Validation of method parameters, the same thing Spring's `@Validated` does |
 | `selfcall` | A plain class that shows why `this.method()` skips Spring's proxy |
 
 Tests worth reading first:
