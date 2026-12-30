@@ -20,7 +20,7 @@ every performance statement.
 | `04-connecting` | [4. Structural Patterns in Java: Adapter, Facade, Bridge and Hexagonal Architecture](https://architect-abhikul.blogspot.com/2026/12/structural-patterns-in-java-adapter.html) | Adapter, Facade, Bridge, Ports and Adapters, modular monolith, architecture tests |
 | `05-many-third-parties` | [5. Integration Patterns in Java: Canonical Data Model, Message Translator, Normalizer and Webhooks](https://architect-abhikul.blogspot.com/2026/12/integration-patterns-in-java-canonical.html) | Canonical Data Model, Message Translator, Normalizer, anti-corruption layer, Tolerant Reader, consumer-driven contracts, schema versioning, webhooks |
 | `06-wrapping-behavior` | [6. Wrapper Patterns in Java: Decorator, Proxy and Interceptor](https://architect-abhikul.blogspot.com/2026/12/wrapper-patterns-in-java-decorator.html) | Decorator, protection proxy, caching proxy, virtual proxy, JDK dynamic proxy, interceptor chain, method validation, Spring AOP self-invocation |
-| `07-trees` | 7. Trees (coming soon) | Composite with sealed types, Iterator without recursion, Visitor vs pattern-matching `switch`, validated building from rows, subtree access, path-copying moves with audit |
+| `07-trees` | [7. Tree Patterns in Java: Composite, Iterator and Visitor with Sealed Types](https://architect-abhikul.blogspot.com/2026/12/tree-patterns-in-java-composite.html) | Composite with sealed types, Iterator without recursion, Visitor vs pattern-matching `switch`, validated building from rows, subtree access, path-copying moves with audit |
 | `benchmarks` | all posts | JMH benchmarks, grouped by post |
 
 More folders are added as posts are published.

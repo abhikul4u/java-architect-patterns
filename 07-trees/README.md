@@ -1,6 +1,6 @@
 # Post 7: Trees
 
-Code for **Post 7: Composite, Iterator and Visitor in Java, with sealed types** (the India Post office hierarchy). The running example: a merchant hierarchy on a payments platform, from an enterprise through regions and stores down to payment terminals. One question ("what did this part of the business settle?", "what is its fee?") has to work on any node, the tree comes from database rows that may be wrong, managers may only see their own region, and stores move between regions.
+Code for **[Tree Patterns in Java: Composite, Iterator and Visitor with Sealed Types](https://architect-abhikul.blogspot.com/2026/12/tree-patterns-in-java-composite.html)** (the India Post office hierarchy). The running example: a merchant hierarchy on a payments platform, from an enterprise through regions and stores down to payment terminals. One question ("what did this part of the business settle?", "what is its fee?") has to work on any node, the tree comes from database rows that may be wrong, managers may only see their own region, and stores move between regions.
 
 | Package | What it shows |
 |---|---|
