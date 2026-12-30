@@ -56,7 +56,8 @@ public final class MerchantTree {
         if (!current.compareAndSet(before, after)) {
             throw new StaleVersionException(expectedVersion, current.get().number());
         }
-        audit.add(new MoveRecord(after.number(), clock.instant(), scope.actor(), branchId, from, newParentId));
+        audit.add(new MoveRecord(after.number(), clock.instant(), scope.actor(),
+                branchId, from, newParentId));
         return after;
     }
 

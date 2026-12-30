@@ -25,7 +25,9 @@ public record Group(String id, String name, List<Branch> children) implements Br
     public Group {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(name, "name");
-        children = List.copyOf(children).stream().sorted(Comparator.comparing(Branch::id)).toList();
+        children = List.copyOf(children).stream()
+                .sorted(Comparator.comparing(Branch::id))
+                .toList();
         Set<String> seen = new HashSet<>();
         for (Branch child : children) {
             if (!seen.add(child.id())) {

@@ -108,7 +108,8 @@ public final class TreeBuilder {
             int depth = depths.peek();
             if (expanded.putIfAbsent(row.id(), Boolean.TRUE) == null) {
                 if (depth > maxDepth) {
-                    throw new TreeValidationException(List.of(row.id() + " is " + depth + " levels deep; the limit is " + maxDepth));
+                    throw new TreeValidationException(List.of(
+                            row.id() + " is " + depth + " levels deep; the limit is " + maxDepth));
                 }
                 List<NodeRow> kids = childrenOf.getOrDefault(row.id(), List.of());
                 for (int i = kids.size() - 1; i >= 0; i--) {
@@ -122,9 +123,10 @@ public final class TreeBuilder {
             }
         }
         if (postOrder.size() != byId.size()) {
-            List<String> unreached = byId.keySet().stream().filter(id -> !expanded.containsKey(id)).sorted().limit(10).toList();
-            throw new TreeValidationException(List.of(
-                    (byId.size() - postOrder.size()) + " row(s) not reachable from the root, so they are in a cycle or hang under one: " + unreached));
+            List<String> unreached = byId.keySet().stream()
+                    .filter(id -> !expanded.containsKey(id)).sorted().limit(10).toList();
+            throw new TreeValidationException(List.of((byId.size() - postOrder.size())
+                    + " row(s) not reachable from the root, so they are in a cycle or hang under one: " + unreached));
         }
 
         // 4. Build bottom up, from the post-order list, so every child exists before its parent.

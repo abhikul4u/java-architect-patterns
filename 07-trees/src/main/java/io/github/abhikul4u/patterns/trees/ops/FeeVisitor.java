@@ -29,6 +29,7 @@ public final class FeeVisitor implements NodeVisitor<Long> {
 
     @Override
     public Long visitTerminal(Terminal t) {
-        return (t.active() ? FeeRules.ACTIVE_TERMINAL_RENTAL : 0) + FeeRules.onSettled(t.settledPaise());
+        return (t.active() ? FeeRules.ACTIVE_TERMINAL_RENTAL : 0)
+                + FeeRules.onSettled(t.settledPaise());
     }
 }
