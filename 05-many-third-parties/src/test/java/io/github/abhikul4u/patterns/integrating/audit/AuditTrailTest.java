@@ -88,7 +88,7 @@ class AuditTrailTest {
 
     @Test
     void parkedMessagesAreRecordedWithTheReasonButNeverTheBody() {
-        String secretish = "{\"scan_id\":\"B-9\",\"scan_type\":\"OFD\",\"customer_phone\":\"9876543210\"}";  // no waybill
+        String secretish = "{\"scan_id\":\"B-9\",\"scan_type\":\"OFD\",\"scan_time\":\"29-12-2026 09:05:00\",\"customer_phone\":\"9876543210\"}";  // no waybill
         send("courier-b", secretish);
         send("courier-b", "<html>9876543210</html>");
         processor.drain(receiver);
