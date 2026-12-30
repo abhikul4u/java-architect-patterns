@@ -127,23 +127,28 @@ public class LookalikesBenchmark {
         return total;
     }
 
+    // Inputs come from non-final fields, so the JIT can't fold the whole lifecycle into a constant.
+    private long amount = 1_000_00;
+    private long firstRefund = 300_00;
+    private String authCode = "A1";
+
     @Benchmark
     public PaymentState lifecycleByPatternSwitch() {
-        PaymentState s = new PaymentState.Created(1_000_00);
-        s = Transitions.apply(s, new PaymentEvent.Authorize("A1"));
-        s = Transitions.apply(s, new PaymentEvent.Capture(1_000_00));
-        s = Transitions.apply(s, new PaymentEvent.Refund(300_00));
-        return Transitions.apply(s, new PaymentEvent.Refund(700_00));
+        PaymentState s = new PaymentState.Created(amount);
+        s = Transitions.apply(s, new PaymentEvent.Authorize(authCode));
+        s = Transitions.apply(s, new PaymentEvent.Capture(amount));
+        s = Transitions.apply(s, new PaymentEvent.Refund(firstRefund));
+        return Transitions.apply(s, new PaymentEvent.Refund(amount - firstRefund));
     }
 
     @Benchmark
-    public String lifecycleByClassicStateObjects() {
-        PaymentContext c = new PaymentContext(1_000_00);
-        c.authorize("A1");
-        c.capture(1_000_00);
-        c.refund(300_00);
-        c.refund(700_00);
-        return c.stateName();
+    public long lifecycleByClassicStateObjects() {
+        PaymentContext c = new PaymentContext(amount);
+        c.authorize(authCode);
+        c.capture(amount);
+        c.refund(firstRefund);
+        c.refund(amount - firstRefund);
+        return c.refundedPaise();
     }
 
     @Benchmark
