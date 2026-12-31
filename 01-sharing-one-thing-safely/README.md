@@ -1,6 +1,6 @@
 # Post 1: Sharing one thing safely
 
-Code for **Object Sharing Patterns in Java: Singleton, Multiton, Object Pool and Flyweight** (the office canteen).
+Code for **[Object Sharing Patterns in Java: Singleton, Multiton, Object Pool and Flyweight](https://architect-abhikul.blogspot.com/2026/12/singleton-vs-multiton-office-canteen.html)** (the office canteen).
 
 | Package | What it shows |
 |---|---|

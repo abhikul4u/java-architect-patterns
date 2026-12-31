@@ -1,6 +1,6 @@
 # Post 2: Creating the right object
 
-Code for **Creational Design Patterns in Java: Factory, Builder and Prototype** (the neighborhood tailor).
+Code for **[Creational Design Patterns in Java: Factory, Builder and Prototype](https://architect-abhikul.blogspot.com/2026/12/creational-design-patterns-in-java.html)** (the neighborhood tailor).
 
 | Package | What it shows |
 |---|---|
