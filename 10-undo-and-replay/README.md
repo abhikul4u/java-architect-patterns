@@ -1,6 +1,6 @@
 # Post 10: Actions you can undo and replay
 
-Code for **Command and Memento in Java** (coming soon). A command is an instruction written down as data, so it can be validated, queued, approved, logged, retried and replayed. A memento is a saved state that only its owner can read, so it can be restored later. The running example is a payments platform: the merchant ledger, where nothing is ever deleted and "undo" is a new, opposite entry; and the merchant's settlement settings, edited on a dashboard with undo and redo.
+Code for **Undo and Replay Patterns in Java: Command and Memento** (coming soon). A command is an instruction written down as data, so it can be validated, queued, approved, logged, retried and replayed. A memento is a saved state that only its owner can read, so it can be restored later. The running example is a payments platform: the merchant ledger, where nothing is ever deleted and "undo" is a new, opposite entry; and the merchant's settlement settings, edited on a dashboard with undo and redo.
 
 | Package | What it shows |
 |---|---|
