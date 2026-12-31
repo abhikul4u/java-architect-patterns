@@ -35,6 +35,7 @@
     <module>07-trees</module>
     <module>08-look-alikes</module>
     <module>09-passing-work</module>
+    <module>10-undo-and-replay</module>
     <module>benchmarks</module>
   </modules>
 
