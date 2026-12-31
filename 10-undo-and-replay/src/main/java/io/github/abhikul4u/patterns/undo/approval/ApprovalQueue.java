@@ -15,6 +15,8 @@ import java.util.Objects;
  * Maker-checker for commands. Because a command is data, a risky one can wait in a queue
  * until a second person signs it. Payouts, credits and holds above the threshold wait;
  * reversals always wait. Nobody approves their own command, and every decision is recorded.
+ * Approval doesn't bypass the rules: an approved command the ledger refuses (funds gone since,
+ * say) is not applied, and the refusal is in the ledger's rejections.
  */
 public final class ApprovalQueue {
 

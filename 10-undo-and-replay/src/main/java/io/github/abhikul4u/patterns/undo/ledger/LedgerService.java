@@ -6,12 +6,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.function.Consumer;
 
 /**
- * The invoker. It applies commands one at a time, appends each applied command to the log,
- * hands side effects to the outbox only after the change is made, and treats a retried
- * command id as a duplicate rather than a second payment. Rejections are kept for audit.
+ * The invoker. It applies commands one at a time, appends each applied command to the log
+ * and its side effects to the outbox in the same step, and treats a retried command id as a
+ * duplicate rather than a second payment. Rejections are kept for audit. Effects are sent by a
+ * separate sender, which reads {@link #pendingEffects()} and calls {@link #markSent} after each
+ * one is delivered, so a failure while sending never loses an effect or undoes the change.
  */
 public final class LedgerService {
 
@@ -22,15 +23,15 @@ public final class LedgerService {
     }
 
     private final Clock clock;
-    private final Consumer<Effect> outbox;
     private final Books books = new Books();
     private final List<LoggedCommand> log = new ArrayList<>();
     private final Map<String, LoggedCommand> byId = new HashMap<>();
     private final List<Rejection> rejections = new ArrayList<>();
+    // In production: an outbox table, written in the same transaction as the log row.
+    private final List<OutboxEntry> outbox = new ArrayList<>();
 
-    public LedgerService(Clock clock, Consumer<Effect> outbox) {
+    public LedgerService(Clock clock) {
         this.clock = Objects.requireNonNull(clock);
-        this.outbox = Objects.requireNonNull(outbox);
     }
 
     public synchronized Result submit(Command command) {
@@ -52,10 +53,18 @@ public final class LedgerService {
         LoggedCommand logged = new LoggedCommand(log.size() + 1L, clock.instant(), command);
         log.add(logged);
         byId.put(command.commandId(), logged);
-        // In production the effect is written to an outbox table in the same transaction as the
-        // log row, and sent from there. Here the consumer stands in for that table.
-        effects.forEach(outbox);
+        for (Effect effect : effects) outbox.add(new OutboxEntry(logged.sequence(), effect));
         return new Result(Status.APPLIED, logged.sequence(), effects);
+    }
+
+    /** Effects not yet confirmed as sent, oldest first. */
+    public synchronized List<OutboxEntry> pendingEffects() {
+        return List.copyOf(outbox);
+    }
+
+    /** Called by the sender after the receiver has confirmed an effect. */
+    public synchronized void markSent(OutboxEntry entry) {
+        if (!outbox.remove(entry)) throw new IllegalArgumentException("not pending: " + entry);
     }
 
     public synchronized Account account(String merchantId) {
@@ -83,6 +92,7 @@ public final class LedgerService {
     /**
      * Rebuilds the books from a snapshot and the commands logged after it. The same rules run
      * as live, and the effects they return are dropped: replaying a payout must not pay twice.
+     * The outbox is not rebuilt; in production it is its own table and survives a restart.
      */
     public static Books recover(Snapshot snapshot, List<LoggedCommand> tail) {
         Books books = snapshot.restore();

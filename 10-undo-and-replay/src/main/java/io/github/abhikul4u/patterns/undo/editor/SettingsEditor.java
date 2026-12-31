@@ -9,11 +9,16 @@ import java.util.function.UnaryOperator;
  */
 public final class SettingsEditor {
 
-    /** Opaque to everyone but the editor: no accessor, so the history can store it but not read it. */
+    /**
+     * Opaque to everyone but the editor: no accessor, so the history can store it but not read it.
+     * It remembers which editor made it, so one merchant's draft can't be restored into another's.
+     */
     public static final class Memento {
+        private final SettingsEditor owner;
         private final SettlementSettings state;
 
-        private Memento(SettlementSettings state) {
+        private Memento(SettingsEditor owner, SettlementSettings state) {
+            this.owner = owner;
             this.state = state;
         }
     }
@@ -34,10 +39,12 @@ public final class SettingsEditor {
     }
 
     public Memento save() {
-        return new Memento(current);
+        return new Memento(this, current);
     }
 
     public void restore(Memento memento) {
-        current = Objects.requireNonNull(memento, "memento").state;
+        Objects.requireNonNull(memento, "memento");
+        if (memento.owner != this) throw new IllegalArgumentException("memento belongs to another editor");
+        current = memento.state;
     }
 }

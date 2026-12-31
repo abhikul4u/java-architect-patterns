@@ -62,7 +62,7 @@ public class UndoBenchmark {
 
     @Setup
     public void setUp() {
-        ledger = new LedgerService(CLOCK, e -> {});
+        ledger = new LedgerService(CLOCK);
         for (int i = 0; i < COMMANDS; i++) {
             String merchant = "M" + (100_000 + i % MERCHANTS);
             Command c = switch ((i / MERCHANTS) % 5) { // each merchant sees credit, credit, credit, payout, hold
@@ -75,7 +75,7 @@ public class UndoBenchmark {
         }
         fullLog = ledger.logAfter(0);
         tail = ledger.logAfter(lateSnapshot.sequence());
-        serviceForSubmit = new LedgerService(CLOCK, e -> {});
+        serviceForSubmit = new LedgerService(CLOCK);
 
         editor = new SettingsEditor(new SettlementSettings(PayoutSchedule.DAILY, 100_00, "tok_8f3k2m9q", 0));
         history = new History(editor, 50);
@@ -111,7 +111,7 @@ public class UndoBenchmark {
     @Benchmark @OutputTimeUnit(TimeUnit.NANOSECONDS)
     public LedgerService.Result submitOneCredit() {
         long n = ++submitCounter;
-        if (n % 100_000 == 0) serviceForSubmit = new LedgerService(CLOCK, e -> {}); // keep the log from growing without limit
+        if (n % 100_000 == 0) serviceForSubmit = new LedgerService(CLOCK); // keep the log from growing without limit
         return serviceForSubmit.submit(new Command.Credit("B" + n, "M" + (n % MERCHANTS), 1_00, "settlement", "job"));
     }
 

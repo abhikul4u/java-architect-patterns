@@ -67,6 +67,14 @@ class HistoryTest {
     }
 
     @Test
+    void aMementoCanNotBeRestoredIntoAnotherMerchantsEditor() {
+        SettingsEditor other = new SettingsEditor(new SettlementSettings(PayoutSchedule.MONTHLY, 0, "tok_77aa88bb", 20));
+        SettingsEditor.Memento mine = editor.save();
+        assertThatThrownBy(() -> other.restore(mine)).hasMessageContaining("another editor");
+        assertThat(other.current().schedule()).isEqualTo(PayoutSchedule.MONTHLY);
+    }
+
+    @Test
     void aMementoOfImmutableSettingsIsTheOldValueItself() {
         SettlementSettings before = editor.current();
         history.edit(s -> s.withReserve(5));

@@ -18,7 +18,20 @@ public final class Ledger {
         if (books.applied.containsKey(command.commandId())) {
             throw new CommandRejected("command already applied: " + command.commandId());
         }
-        List<Effect> effects = switch (command) {
+        List<Effect> effects;
+        try {
+            effects = rules(books, command);
+        } catch (ArithmeticException e) {
+            // An amount so large that a balance would overflow: refused, and nothing has changed,
+            // because every addition is computed before anything is stored.
+            throw new CommandRejected("amount overflow");
+        }
+        books.applied.put(command.commandId(), command);
+        return effects;
+    }
+
+    private static List<Effect> rules(Books books, Command command) {
+        return switch (command) {
             case Command.Credit c -> {
                 credit(books, c.merchantId(), c.paise());
                 yield List.of();
@@ -43,8 +56,6 @@ public final class Ledger {
             }
             case Command.Reverse r -> reverse(books, r);
         };
-        books.applied.put(command.commandId(), command);
-        return effects;
     }
 
     private static List<Effect> reverse(Books books, Command.Reverse r) {

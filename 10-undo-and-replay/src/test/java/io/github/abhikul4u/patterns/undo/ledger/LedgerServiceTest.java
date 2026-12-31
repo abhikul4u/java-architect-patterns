@@ -13,7 +13,8 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
-import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.HashSet;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -21,8 +22,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class LedgerServiceTest {
 
     private final Clock clock = Clock.fixed(Instant.parse("2026-12-31T05:00:00Z"), ZoneOffset.UTC);
-    private final List<Effect> sent = new CopyOnWriteArrayList<>();
-    private final LedgerService ledger = new LedgerService(clock, sent::add);
+    private final LedgerService ledger = new LedgerService(clock);
+
+    private List<Effect> pending() {
+        return ledger.pendingEffects().stream().map(OutboxEntry::effect).toList();
+    }
 
     private static Credit credit(String id, long paise) { return new Credit(id, "M100001", paise, "settlement", "settlement-job"); }
     private static Debit payout(String id, long paise) { return new Debit(id, "M100001", paise, "daily payout", "payout-job"); }
@@ -38,7 +42,7 @@ class LedgerServiceTest {
         Account a = ledger.account("M100001");
         assertThat(a.balancePaise()).isEqualTo(4_000_00);
         assertThat(a.availablePaise()).isZero();
-        assertThat(sent).containsExactly(new Effect.PayoutRequested("D-2", "M100001", 6_000_00));
+        assertThat(pending()).containsExactly(new Effect.PayoutRequested("D-2", "M100001", 6_000_00));
     }
 
     @Test
@@ -50,7 +54,7 @@ class LedgerServiceTest {
         assertThat(retry.status()).isEqualTo(LedgerService.Status.DUPLICATE);
         assertThat(retry.sequence()).isEqualTo(first.sequence());
         assertThat(ledger.account("M100001").balancePaise()).isEqualTo(7_000_00);
-        assertThat(sent).hasSize(1);
+        assertThat(pending()).hasSize(1);
     }
 
     @Test
@@ -137,14 +141,14 @@ class LedgerServiceTest {
                 // about a third are refused by the rules; they must not appear in the log
             }
         }
-        int effectsLive = sent.size();
+        int effectsLive = ledger.pendingEffects().size();
         Books live = ledger.books();
 
         Books fromScratch = LedgerService.recover(Snapshot.EMPTY, ledger.logAfter(0));
         assertThat(fromScratch).isEqualTo(live);
 
         // A snapshot taken part way, then only the tail replayed, gives the same books.
-        LedgerService second = new LedgerService(clock, e -> {});
+        LedgerService second = new LedgerService(clock);
         List<LoggedCommand> all = ledger.logAfter(0);
         Snapshot mid = null;
         for (LoggedCommand logged : all) {
@@ -153,8 +157,55 @@ class LedgerServiceTest {
         }
         assertThat(LedgerService.recover(mid, ledger.logAfter(mid.sequence()))).isEqualTo(live);
 
-        assertThat(sent).hasSize(effectsLive); // replay sent nothing
+        assertThat(ledger.pendingEffects()).hasSize(effectsLive); // replay added nothing to send
         assertThat(ledger.rejections()).isNotEmpty();
+    }
+
+    @Test
+    void anEffectStaysInTheOutboxUntilTheSenderConfirmsIt() {
+        ledger.submit(credit("C-1", 10_000_00));
+        ledger.submit(payout("D-1", 6_000_00));
+        FakeBank bank = new FakeBank();
+
+        // The sender delivers the payout, then crashes before marking it sent.
+        OutboxEntry entry = ledger.pendingEffects().get(0);
+        bank.pay((Effect.PayoutRequested) entry.effect());
+        assertThat(ledger.pendingEffects()).containsExactly(entry);
+
+        // On restart it sends again. The bank recognizes the command id, so the merchant is paid once.
+        for (OutboxEntry e : ledger.pendingEffects()) {
+            bank.pay((Effect.PayoutRequested) e.effect());
+            ledger.markSent(e);
+        }
+        assertThat(bank.paidPaise).isEqualTo(6_000_00);
+        assertThat(ledger.pendingEffects()).isEmpty();
+        assertThatThrownBy(() -> ledger.markSent(entry)).hasMessageContaining("not pending");
+    }
+
+    /** Stands in for a bank that accepts a payout reference once. */
+    static final class FakeBank {
+        final Set<String> references = new HashSet<>();
+        long paidPaise;
+
+        void pay(Effect.PayoutRequested payout) {
+            if (references.add(payout.commandId())) paidPaise += payout.paise();
+        }
+    }
+
+    @Test
+    void anAmountThatWouldOverflowIsRefusedAndChangesNothing() {
+        ledger.submit(credit("C-1", Long.MAX_VALUE - 10));
+        Books before = ledger.books();
+        assertThatThrownBy(() -> ledger.submit(credit("C-2", 11))).hasMessage("amount overflow");
+        assertThat(ledger.books()).isEqualTo(before);
+        assertThat(ledger.rejections()).extracting(Rejection::reason).containsExactly("amount overflow");
+    }
+
+    @Test
+    void aRefusedCommandCanSucceedWhenRetriedLater() {
+        assertThatThrownBy(() -> ledger.submit(payout("D-1", 1_000_00))).hasMessage("insufficient available funds");
+        ledger.submit(credit("C-1", 5_000_00));
+        assertThat(ledger.submit(payout("D-1", 1_000_00)).status()).isEqualTo(LedgerService.Status.APPLIED);
     }
 
     @Test
