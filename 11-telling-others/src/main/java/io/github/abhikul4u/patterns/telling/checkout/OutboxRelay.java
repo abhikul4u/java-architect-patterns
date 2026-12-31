@@ -9,6 +9,11 @@ import java.util.Objects;
  * Moves events from the outbox to the topic, in order, and marks each one sent only after the
  * topic took it. If the relay stops between the two, the event is published again next time:
  * at least once, never zero times. Subscribers recognize the repeat by its event id.
+ *
+ * <p>Run one relay at a time (or lock rows with {@code FOR UPDATE SKIP LOCKED}), or two relays
+ * publish the same rows and interleave a merchant's events. And read unsent rows, never "ids
+ * above the last one sent": ids are assigned at insert, transactions commit in another order,
+ * and a row that commits late would be skipped for good.
  */
 public final class OutboxRelay {
 

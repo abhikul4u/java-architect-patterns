@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executor;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.function.Consumer;
 
 /**
@@ -83,6 +84,9 @@ public final class LocalEvents<E> {
      * Hands each matching listener to {@code executor} and returns how many were scheduled.
      * The event lives only in memory until each listener has run: if the process stops first,
      * it is lost. Anything that must not be lost goes through an outbox and a broker instead.
+     * Give it a bounded executor: an unbounded one turns a slow listener into a growing pile of
+     * waiting tasks. When the executor refuses a task, that listener's failure is reported and
+     * the other listeners are still scheduled.
      */
     public int publishAsync(E event, Executor executor, Consumer<Failure> onFailure) {
         Objects.requireNonNull(event, "event");
@@ -93,14 +97,18 @@ public final class LocalEvents<E> {
             if (!entry.matches(event)) {
                 continue;
             }
-            executor.execute(() -> {
-                try {
-                    entry.deliver(event);
-                } catch (RuntimeException e) {
-                    onFailure.accept(entry.failure(event, e));
-                }
-            });
-            scheduled++;
+            try {
+                executor.execute(() -> {
+                    try {
+                        entry.deliver(event);
+                    } catch (RuntimeException e) {
+                        onFailure.accept(entry.failure(event, e));
+                    }
+                });
+                scheduled++;
+            } catch (RejectedExecutionException e) { // a bounded executor is full: report it, tell the rest
+                onFailure.accept(entry.failure(event, e));
+            }
         }
         return scheduled;
     }

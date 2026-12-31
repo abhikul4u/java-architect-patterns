@@ -8,6 +8,7 @@ import java.util.regex.Pattern;
 final class Checks {
 
     private static final Pattern ID = Pattern.compile("[A-Za-z0-9_-]{1,64}");
+    private static final Pattern EVENT_ID = Pattern.compile("[A-Za-z0-9_-]{1,80}"); // room for a prefix on a 64-character id
     private static final Pattern MERCHANT = Pattern.compile("M\\d{6}");
     private static final Pattern REASON = Pattern.compile("[A-Z][A-Z0-9_]{1,31}");
 
@@ -15,7 +16,9 @@ final class Checks {
     }
 
     static void ids(String eventId, String paymentId, String merchantId, Instant at) {
-        id("eventId", eventId);
+        if (eventId == null || !EVENT_ID.matcher(eventId).matches()) {
+            throw new IllegalArgumentException("eventId must be 1 to 80 letters, digits, _ or -");
+        }
         id("paymentId", paymentId);
         if (merchantId == null || !MERCHANT.matcher(merchantId).matches()) {
             throw new IllegalArgumentException("merchantId must look like M123456");

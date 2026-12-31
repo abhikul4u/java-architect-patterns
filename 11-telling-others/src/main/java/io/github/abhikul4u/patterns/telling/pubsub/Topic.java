@@ -26,7 +26,9 @@ import java.util.function.Function;
  *   <li><b>At least once:</b> a handler that throws gets the message again, up to
  *       {@code maxAttempts} times, in place, so order is kept. After that the message goes to the
  *       dead letters with the error's type, and the partition moves on. So handlers must be
- *       idempotent, and someone must watch the dead letters.</li>
+ *       idempotent, and someone must watch the dead letters. Retrying in place holds up the
+ *       messages behind it on the same partition, so keep the attempts few and short; a receiver
+ *       that can be down for hours needs a retry queue with growing delays instead.</li>
  *   <li><b>Bounded:</b> each partition queue has a capacity. A message that doesn't fit is not
  *       dropped silently: it becomes a dead letter for that subscription. A durable broker keeps
  *       far more, on disk, but it too has a limit, and you decide what happens there.</li>
@@ -234,8 +236,7 @@ public final class Topic<E> implements AutoCloseable {
                 worker.interrupt();
             }
             for (LinkedBlockingQueue<E> queue : queues) {
-                pending.addAndGet(-queue.size());
-                queue.clear();
+                pending.addAndGet(-queue.drainTo(new ArrayList<>())); // only what this call removed
             }
         }
     }

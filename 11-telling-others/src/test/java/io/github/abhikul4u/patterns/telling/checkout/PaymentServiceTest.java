@@ -106,6 +106,16 @@ class PaymentServiceTest {
     }
 
     @Test
+    void theLongestPaymentIdStillMakesAValidEventId() {
+        String longest = "p".repeat(64);
+
+        PaymentService.Capture c = payments.capture(longest, "M100001", 100_00, Method.CARD);
+
+        assertThat(c.event().eventId()).isEqualTo("evt_cap_" + longest);
+        assertThat(outbox.pending()).hasSize(1);
+    }
+
+    @Test
     void eventsRefuseBadData() {
         assertThatThrownBy(() -> payments.capture("pay 1", "M100001", 100, Method.UPI))
                 .isInstanceOf(IllegalArgumentException.class);

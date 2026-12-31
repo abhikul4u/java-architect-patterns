@@ -2,7 +2,7 @@ package io.github.abhikul4u.patterns.telling.mediator;
 
 /**
  * "Save this card for next time". Shown only for cards, unticked by default, and cleared when it
- * is hidden: saving a card needs the payer's explicit consent, every time it is offered.
+ * is hidden, so a card is saved only when the payer ticks the box on this screen.
  */
 public final class SaveCardOption extends Part {
 

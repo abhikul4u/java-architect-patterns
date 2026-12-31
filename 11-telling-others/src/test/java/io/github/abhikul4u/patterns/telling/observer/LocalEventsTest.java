@@ -9,10 +9,12 @@ import org.junit.jupiter.api.Test;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -92,6 +94,37 @@ class LocalEventsTest {
         heard.clear();
         events.publish(captured("p2"));
         assertThat(heard).containsExactly("first", "late");
+    }
+
+    @Test
+    void aFullExecutorIsReportedAndTheOtherListenersAreStillScheduled() throws Exception {
+        LocalEvents<PaymentEvent> events = new LocalEvents<>();
+        CountDownLatch release = new CountDownLatch(1);
+        CountDownLatch ran = new CountDownLatch(2);
+        List<LocalEvents.Failure> failures = new CopyOnWriteArrayList<>();
+        for (String name : List.of("analytics", "loyalty", "fraud-features")) {
+            events.subscribe(name, Captured.class, e -> {
+                try {
+                    release.await(5, TimeUnit.SECONDS);
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                }
+                ran.countDown();
+            });
+        }
+        // One worker and room for one waiting task: the third listener can't be taken.
+        ThreadPoolExecutor bounded = new ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS, new ArrayBlockingQueue<>(1));
+        try {
+            int scheduled = events.publishAsync(captured("p1"), bounded, failures::add);
+
+            assertThat(scheduled).isEqualTo(2);
+            assertThat(failures).containsExactly(
+                    new LocalEvents.Failure("fraud-features", "Captured", "RejectedExecutionException"));
+            release.countDown();
+            assertThat(ran.await(5, TimeUnit.SECONDS)).isTrue();
+        } finally {
+            bounded.shutdownNow();
+        }
     }
 
     @Test
