@@ -1,6 +1,6 @@
 # Post 11: Telling others
 
-Code for **Notification Patterns in Java: Observer, Mediator and Publish-Subscribe** (coming soon). When a payment is captured, many parties need to know: the merchant's webhook, the receipt, loyalty points, analytics, a cache. The question is who calls whom, on which thread, inside which transaction, and what happens when one of them is slow or down.
+Code for **[Notification Patterns in Java: Observer, Mediator and Publish-Subscribe](https://architect-abhikul.blogspot.com/2026/12/notification-patterns-in-java-observer.html)**. When a payment is captured, many parties need to know: the merchant's webhook, the receipt, loyalty points, analytics, a cache. The question is who calls whom, on which thread, inside which transaction, and what happens when one of them is slow or down.
 
 | Package | What it shows |
 |---|---|
