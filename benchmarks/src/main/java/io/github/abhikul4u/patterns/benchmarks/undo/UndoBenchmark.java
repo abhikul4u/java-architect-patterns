@@ -65,7 +65,7 @@ public class UndoBenchmark {
         ledger = new LedgerService(CLOCK, e -> {});
         for (int i = 0; i < COMMANDS; i++) {
             String merchant = "M" + (100_000 + i % MERCHANTS);
-            Command c = switch (i % 5) {
+            Command c = switch ((i / MERCHANTS) % 5) { // each merchant sees credit, credit, credit, payout, hold
                 case 0, 1, 2 -> new Command.Credit("C" + i, merchant, 10_000_00, "settlement", "job");
                 case 3 -> new Command.Debit("D" + i, merchant, 5_000_00, "payout", "job");
                 default -> new Command.PlaceHold("H" + i, merchant, "h" + i, 1_00, "risk", "risk");
